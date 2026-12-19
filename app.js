@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VER = '1.2.0', KEY = 'setje.v1';
+var VER = '1.2.1', KEY = 'setje.v1';
 var MUS = { ch: 'Borst', ba: 'Rug', sh: 'Schouders', bi: 'Biceps', tr: 'Triceps', qu: 'Quadriceps', ha: 'Hamstrings', gl: 'Billen', ca: 'Kuiten', ab: 'Buik', lb: 'Onderrug' };
 var MORD = ['ch', 'ba', 'sh', 'bi', 'tr', 'ab', 'lb', 'qu', 'ha', 'gl', 'ca'];
 var EQ = { lg: 'Lichaamsgewicht', db: 'Dumbbells', bb: 'Barbell en rek', bk: 'Bank', kb: 'Kettlebell', bd: 'Weerstandsbanden', pu: 'Optrekstang', ca: 'Kabelmachine', ma: 'Machines (ook Smith)' };
@@ -32,7 +32,7 @@ var LIB = [
 'Cable Hip Extension|Kabel heupextensie|gl||ca|i|w', 'Cable Hip Abduction|Kabel heupabductie|gl||ca|i|w', 'Hip Abduction Machine|Abductormachine|gl||ma|i|w',
 'Standing Dumbbell Calf Raise|Kuitheffen (dumbbell)|ca||db|i|w', 'Calf Raise|Kuitheffen|ca||lg|i|b', 'Seated Calf Raise|Zittend kuitheffen|ca||ma|i|w',
 'Plank|Plank|ab|lb|lg|i|s', 'Crunch|Crunch|ab||lg|i|b', 'Cable Crunch|Kabel crunch|ab||ca|i|w', 'Hanging Knee Raise|Hangend knieheffen|ab||pu|i|b', 'Hanging Leg Raise|Hangend beenheffen|ab||pu|i|b', 'Leg Raise|Beenheffen liggend|ab||lg|i|b',
-'Dead Bug|Dead bug|ab||lg|i|b', 'Dumbbell Side Bend|Zijwaartse buiging (dumbbell)|ab||db|i|w', 'Russian Twist|Russian twist|ab||lg|i|b',
+'Dead Bug|Dead bug|ab||lg|i|b', 'Cable Wood Chop/Kneeling Cable Wood Chop/Standing Wood choppers|Kabel wood chop|ab|ba,sh|ca|i|w', 'Pallof Press|Pallof press|ab|sh|ca|i|w', 'Reverse Lunge|Reverse lunge|qu|gl,ha|lg|c|b', 'Side Lunge|Zijwaartse lunge|qu|gl|lg|c|b', 'Hip Thrust|Hip thrust|gl|ha|bb,bk|c|w', 'Back Extensions|Rugextensie (meerdere)|lb|gl,ha|lg|i|b', 'Dumbbell Side Bend|Zijwaartse buiging (dumbbell)|ab||db|i|w', 'Russian Twist|Russian twist|ab||lg|i|b',
 'Incline Back Extension|Rugextensie (schuin bankje)|lb|gl,ha|ma|i|w', 'Back Extension Glute bias|Rugextensie, billen-focus|gl|lb,ha|ma|i|w', 'Back Extension|Rugextensie|lb|gl,ha|lg|i|b', 'Superman|Superman|lb|gl|lg|i|b'
 ];
 var EX = {}, ALIAS = {};
@@ -240,7 +240,7 @@ function parseCSV(t) {
   if (f || row.length) { row.push(f); rows.push(row); }
   return rows;
 }
-var SKIPRX = /hip flow|inchworm|hip hinge|halo|around the|walkout|activation|shoulder squeeze|scapular|sweep|pvc|wood chop|pallof|suitcase march|farmer|stretch|circle|cat cow|rotation|opener|pull apart|mobility|walking|running|jog|cycling|bike|treadmill|elliptical|stair|rowing machine|leg swing|arm swing|foam|jumping jack|burpee|jump rope/i;
+var SKIPRX = /hip flow|inchworm|hip hinge|halo|around the|walkout|activation|shoulder squeeze|scapular|sweep|pvc|suitcase march|farmer|stretch|circle|cat cow|rotation|opener|pull apart|mobility|walking|running|jog|cycling|bike|treadmill|elliptical|stair|rowing machine|leg swing|arm swing|foam|jumping jack|burpee|jump rope/i;
 function guessEx(en) {
   var s = en.toLowerCase(), p = [], sec = [], eq = ['lg'], t = 'i', k = 'w';
   if (/dumbbell|db /.test(s)) eq = ['db']; else if (/barbell|ez-bar|deadlift|back squat|front squat|hip thrust/.test(s)) eq = ['bb']; else if (/cable/.test(s)) eq = ['ca']; else if (/machine|smith|leg press|leg curl|leg extension|lying|seated|pec deck|assisted/.test(s)) eq = ['ma']; else if (/kettlebell/.test(s)) eq = ['kb']; else if (/band/.test(s)) eq = ['bd'];
@@ -286,7 +286,8 @@ function importCSV(text) {
     var set = { w: wt, r: reps }; if (u) set.u = 1; it.sets.push(set);
   });
   order.forEach(function (t) {
-    var g = groups[t]; if (seen[t] || !g.items.length) return;
+    var g = groups[t]; if (!g.items.length) return;
+    if (seen[t]) S.wk = S.wk.filter(function (w) { return !(w.imp && w.t0 === t); });
     var n = 0, cnt = {}; g.items.forEach(function (it) { n += it.sets.length; getEx(it.x).p.forEach(function (m) { cnt[m] = (cnt[m] || 0) + it.sets.length; }); });
     var top = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; }).slice(0, 3).map(function (m) { return MUS[m]; });
     var mins = Math.min(90, Math.max(20, Math.round(n * 2.2)));
@@ -508,7 +509,7 @@ var pickState = {};
 function drawPick() {
   var P = S.profile, eqSet = P.equip.slice(); if (eqSet.indexOf('lg') < 0) eqSet.push('lg');
   var list = Object.keys(EX).map(function (k) { return EX[k]; }).filter(function (e) {
-    if (pickState.q && (e.nl + ' ' + e.en).toLowerCase().indexOf(pickState.q.toLowerCase()) < 0) return false;
+    if (pickState.q) { var hay = (e.nl + ' ' + e.en).toLowerCase(); if (!pickState.q.toLowerCase().split(/\s+/).filter(Boolean).every(function (tk) { return hay.indexOf(tk.length > 4 ? tk.slice(0, 4) : tk) > -1; })) return false; }
     if (pickState.m && e.p.indexOf(pickState.m) < 0) return false;
     if (!pickState.all && !e.eq.every(function (q) { return eqSet.indexOf(q) > -1; })) return false;
     return true;
