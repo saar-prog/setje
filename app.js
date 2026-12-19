@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VER = '1.7.0'; var BARKG = 8, BARFROM = Date.parse('2025-12-01T00:00:00Z'), KEY = 'setje.v1';
+var VER = '1.7.1'; var BARKG = 8, BARFROM = Date.parse('2025-12-01T00:00:00Z'), KEY = 'setje.v1';
 var MUS = { ch: 'Borst', ba: 'Rug', sh: 'Schouders', bi: 'Biceps', tr: 'Triceps', qu: 'Quadriceps', ha: 'Hamstrings', gl: 'Billen', ca: 'Kuiten', ab: 'Buik', lb: 'Onderrug' };
 var MORD = ['ch', 'ba', 'sh', 'bi', 'tr', 'ab', 'lb', 'qu', 'ha', 'gl', 'ca'];
 var EQ = { lg: 'Lichaamsgewicht', db: 'Dumbbells', bb: 'Barbell', bk: 'Bank (verstelbaar)', kb: 'Kettlebell', bd: 'Weerstandsbanden', pu: 'Optrekstang', ca: 'Pulleys en lat pulldown', sm: 'Smith machine', ri: 'Turnringen', lm: 'Beenextension en liggende beencurl', ma: 'Andere machines (sportschool)' };
@@ -320,10 +320,11 @@ function replacements(x) {
 
 /* ---------- krachtniveau per spiergroep (eigen schatting, geen Fitbod) ---------- */
 /* 100 = topniveau (ca. 1,25x 'gevorderd'). Grove richtwaarden (geschatte 1RM / lichaamsgewicht) voor vrouwen, afgeleid van gangbare krachtnormen; mannen x1,4, boven 40 jaar -1% per jaar */
-var REF = { ch: 1.25, ba: 1.25, sh: 0.8, bi: 0.7, tr: 0.75, qu: 1.9, ha: 1.9, gl: 3.0, ca: 1.6, ab: 1.1, lb: 1.5 };
+var REF = { ch: 1.25, ba: 1.25, sh: 0.8, bi: 0.7, tr: 0.75, qu: 1.9, ha: 1.9, gl: 2.0, ca: 1.6, ab: 1.1, lb: 1.5 };
 function refFor(m) { var P = S.profile, f = P.sex === 'm' ? 1.4 : 1, a = +P.age || 0; if (a > 40) f *= Math.max(0.6, 1 - (a - 40) * 0.01); return REF[m] * f; }
 var LEVELS = [[20, 'Beginner'], [40, 'Basis'], [60, 'Gemiddeld'], [80, 'Gevorderd'], [999, 'Sterk']];
 function levelName(sc) { for (var i = 0; i < LEVELS.length; i++) if (sc < LEVELS[i][0]) return LEVELS[i][1]; return 'Sterk'; }
+var SC8 = ['ch', 'ba', 'sh', 'bi', 'tr', 'qu', 'ha', 'gl'], SECF = 0.5; /* alleen deze 8 groepen tellen mee (net als Fitbod); hulpspieren van compound-oefeningen krijgen 50% */
 var SDET = {};
 function strengthScores(asOf, det) {
   var kg = bodyKg(), out = {}; if (!kg) return null;
@@ -335,13 +336,14 @@ function strengthScores(asOf, det) {
       workSets(it).forEach(function (s) {
         var wt = s.w; if (e.k === 'b') wt = kg * 0.65 + s.w; else if (e.k === 'a') wt = Math.max(0, kg * 0.9 - s.w); else if (e.eq.indexOf('db') > -1 || e.eq.indexOf('kb') > -1) wt = s.w * 2 * 0.85;
         var v = e1rm(wt, s.r) * (e.t === 'c' ? 1 : 0.55);
-        e.p.forEach(function (m) { per[m] = per[m] || {}; if (!(per[m][it.x] && per[m][it.x].v > v)) per[m][it.x] = { v: v, w: s.w, r: s.r, wt: wt }; });
+        var cr = {}; e.p.forEach(function (m) { cr[m] = 1; }); if (e.t === 'c') e.s.forEach(function (m) { if (!cr[m]) cr[m] = SECF; });
+        Object.keys(cr).forEach(function (m) { if (SC8.indexOf(m) < 0) return; var vm = v * cr[m]; per[m] = per[m] || {}; if (!(per[m][it.x] && per[m][it.x].v > vm)) per[m][it.x] = { v: vm, w: s.w, r: s.r, wt: wt }; });
       });
     });
   });
   var any = false;
   MORD.forEach(function (m) {
-    if (!per[m]) return;
+    if (!per[m] || SC8.indexOf(m) < 0) return;
     var all = Object.keys(per[m]).map(function (x) { return { x: x, v: per[m][x].v, w: per[m][x].w, r: per[m][x].r }; }).sort(function (a, b) { return b.v - a.v; });
     if (det) det[m] = all.slice(0, 6);
     var vs = all.slice(0, 3).map(function (o) { return o.v; });
