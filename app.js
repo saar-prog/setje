@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VER = '1.6.3'; var BARKG = 8, BARFROM = Date.parse('2025-12-01T00:00:00Z'), KEY = 'setje.v1';
+var VER = '1.7.0'; var BARKG = 8, BARFROM = Date.parse('2025-12-01T00:00:00Z'), KEY = 'setje.v1';
 var MUS = { ch: 'Borst', ba: 'Rug', sh: 'Schouders', bi: 'Biceps', tr: 'Triceps', qu: 'Quadriceps', ha: 'Hamstrings', gl: 'Billen', ca: 'Kuiten', ab: 'Buik', lb: 'Onderrug' };
 var MORD = ['ch', 'ba', 'sh', 'bi', 'tr', 'ab', 'lb', 'qu', 'ha', 'gl', 'ca'];
 var EQ = { lg: 'Lichaamsgewicht', db: 'Dumbbells', bb: 'Barbell', bk: 'Bank (verstelbaar)', kb: 'Kettlebell', bd: 'Weerstandsbanden', pu: 'Optrekstang', ca: 'Pulleys en lat pulldown', sm: 'Smith machine', ri: 'Turnringen', lm: 'Beenextension en liggende beencurl', ma: 'Andere machines (sportschool)' };
@@ -639,7 +639,7 @@ function vMore() {
   var nfav = Object.keys(S.fav).length, nh = Object.keys(S.hide).length;
   h += '<div class="card"><h2>Oefeningen</h2><div class="muted">★ komt vaker voor in je voorstel.</div><button class="btn alt full" style="margin-top:10px" data-a="manage">Favorieten en verborgen (' + nfav + ' / ' + nh + ')</button><button class="btn alt full" style="margin-top:8px" data-a="newex">Eigen oefening toevoegen</button></div>';
   h += '<div class="card"><h2>Oude trainingen importeren</h2><div class="muted">Kies een .csv-export (kolommen Date, Exercise, Reps, Weight(kg)). Dubbel importeren kan geen kwaad.</div><input type="file" id="impf" accept=".csv,text/csv,text/plain" hidden><button class="btn full" style="margin-top:10px" data-a="import">Kies bestand</button></div>';
-  h += '<div class="card"><h2>Back-up</h2><div class="muted">Alles staat alleen op dit toestel. Maak af en toe een back-up.</div><div class="row" style="margin-top:10px"><button class="btn alt grow" data-a="export">Back-up maken</button><button class="btn alt grow" data-a="restore">Terugzetten</button></div><input type="file" id="resf" accept=".json,application/json" hidden></div>';
+  h += '<div class="card"><h2>Exporteren voor analyse</h2><div class="muted">Kies een periode en exporteer je trainingen als CSV of samenvatting.</div><button class="btn alt full" style="margin-top:10px" data-a="exportsheet">Exporteren</button></div><div class="card"><h2>Back-up</h2><div class="muted">Alles staat alleen op dit toestel. Maak af en toe een back-up.</div><div class="row" style="margin-top:10px"><button class="btn alt grow" data-a="export">Back-up maken</button><button class="btn alt grow" data-a="restore">Terugzetten</button></div><input type="file" id="resf" accept=".json,application/json" hidden></div>';
   h += '<div class="card"><h2>App bijwerken</h2><div class="muted">Versie ' + VER + '. Mis je een nieuwe functie? Tik hieronder. Je gegevens blijven bewaard.</div><button class="btn alt full" style="margin-top:10px" data-a="refresh">Nu bijwerken</button></div>';
   h += '<div class="card"><h2>Over Setje</h2><div class="muted">Setje is een eigen app, niet gemaakt door of verbonden met andere trainingsapps. Geen account, geen advertenties, geen tracking; niets verlaat je telefoon. Krachtniveau en hersteltijd zijn schattingen en geen medisch advies. Stop bij pijn.</div></div>';
   return h;
@@ -895,6 +895,60 @@ function drawMuscles() {
   openSheet('<h2>' + esc(e.nl) + '</h2><label class="lbl">Hoofdspieren (wat je vooral traint)</label>' + row('p') + '<label class="lbl">Hulpspieren</label>' + row('s') + '<button class="btn full" style="margin-top:12px" data-a="msave">Opslaan</button>');
 }
 
+
+/* ---------- exporteren voor analyse ---------- */
+var EXPP = [['4w', '4 weken', 28], ['8w', '8 weken', 56], ['3m', '3 maanden', 91], ['6m', '6 maanden', 182], ['1y', '1 jaar', 365], ['all', 'Alles', 0], ['own', 'Eigen periode', -1]], expK = '3m', expFrom = '', expTo = '';
+function expRange() {
+  var now = Date.now(), to = now, from = 0, p = EXPP.filter(function (x) { return x[0] === expK; })[0];
+  if (p[2] > 0) from = now - p[2] * DAY; else if (p[2] < 0) { from = expFrom ? new Date(expFrom + 'T00:00:00').getTime() : 0; to = expTo ? new Date(expTo + 'T23:59:59').getTime() : now; }
+  return [from, to];
+}
+function csvq(v) { v = String(v == null ? '' : v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+function makeCSV(from, to) {
+  var rows = [['datum', 'tijd', 'training', 'oefening', 'oefening_nl', 'hoofdspieren', 'hulpspieren', 'patroon', 'set', 'opbouwset', 'gewicht_kg', 'herhalingen', 'geschatte_1rm', 'zwaarte_1_5', 'duur_min', 'notitie']];
+  nowSorted().reverse().forEach(function (w) {
+    if (w.t0 < from || w.t0 > to) return;
+    var d = new Date(w.t0), ds = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2), ts = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    (w.items || []).forEach(function (it) {
+      var e = getEx(it.x), n = 0;
+      it.sets.forEach(function (st) { if (!st.u) n++; rows.push([ds, ts, w.name || '', e.en, e.nl, e.p.map(function (m) { return MUS[m]; }).join('+'), e.s.map(function (m) { return MUS[m]; }).join('+'), PATLAB[patOf(e)] || '', st.u ? '' : n, st.u ? 'ja' : 'nee', st.w, st.r, st.u || !(st.w > 0) ? '' : fmt(e1rm(st.w, st.r), 1), w.rpe || '', Math.round(((w.t1 || w.t0) - w.t0) / 60000), w.note || '']); });
+    });
+  });
+  return rows.map(function (r) { return r.map(csvq).join(','); }).join('\n');
+}
+function makeSummary(from, to) {
+  var W = nowSorted().reverse().filter(function (w) { return w.t0 >= from && w.t0 <= to; }), P = S.profile, L = [], fd = function (t) { return new Date(t).toLocaleDateString('nl-NL'); };
+  var f0 = W.length ? W[0].t0 : from, t0 = W.length ? W[W.length - 1].t0 : to;
+  L.push('# Setje: samenvatting krachttraining', '', 'Periode: ' + fd(f0) + ' t/m ' + fd(t0) + ' (' + W.length + ' trainingen)');
+  L.push('Profiel: ' + (P.age ? P.age + ' jaar, ' : '') + (P.height ? P.height + ' cm, ' : '') + (bodyKg() ? fmt(bodyKg(), 1) + ' kg, ' : '') + 'doel: ' + GOALS[P.goal][0] + ', ervaring: ' + P.exp);
+  L.push('Opmerking: gewichten zijn totaalgewicht (Smith/barbell inclusief 8 kg stang; import is gecorrigeerd vanaf 1 dec 2025). Dumbbells per hand. Opbouwsets staan apart en tellen niet mee in volume of 1RM. Zwaarte: 1 licht tot 5 kapot.', '');
+  var wk = {}; W.forEach(function (w) { var k = weekStart(w.t0), o = wk[k] = wk[k] || { n: 0, sets: 0, vol: 0, rpe: [] }; o.n++; o.sets += setsOf(w); o.vol += volumeOf(w); if (w.rpe) o.rpe.push(w.rpe); });
+  L.push('## Per week', '| week vanaf | trainingen | sets | volume (kg) | gem. zwaarte |', '|---|---|---|---|---|');
+  Object.keys(wk).sort().forEach(function (k) { var o = wk[k]; L.push('| ' + fd(+k) + ' | ' + o.n + ' | ' + o.sets + ' | ' + fmt(o.vol) + ' | ' + (o.rpe.length ? fmt(o.rpe.reduce(function (a, b) { return a + b; }, 0) / o.rpe.length, 1) : '-') + ' |'); });
+  var ex = {}; W.forEach(function (w) { (w.items || []).forEach(function (it) { var ws = workSets(it); if (!ws.length) return; var o = ex[it.x] = ex[it.x] || { n: 0, sets: 0, first: 0, last: 0, best: null }, b = bestE(ws); o.n++; o.sets += ws.length; if (!o.first) o.first = b; o.last = b; ws.forEach(function (st) { if (!o.best || e1rm(st.w, st.r) > e1rm(o.best.w, o.best.r)) o.best = st; }); }); });
+  L.push('', '## Oefeningen (meest gedaan eerst)', '| oefening | keer | sets | 1RM eerste | 1RM laatste | verandering | beste set |', '|---|---|---|---|---|---|---|');
+  Object.keys(ex).sort(function (a, b) { return ex[b].n - ex[a].n; }).slice(0, 40).forEach(function (x) { var o = ex[x], e = getEx(x), ch = o.first > 0 ? Math.round((o.last - o.first) / o.first * 100) : 0; L.push('| ' + e.nl + ' | ' + o.n + ' | ' + o.sets + ' | ' + fmt(o.first, 1) + ' | ' + fmt(o.last, 1) + ' | ' + (o.first > 0 && e.k === 'w' ? (ch > 0 ? '+' : '') + ch + '%' : '-') + ' | ' + (o.best ? (o.best.w ? fmtW(o.best.w) + ' kg × ' : '') + o.best.r : '') + ' |'); });
+  var s1 = strengthScores(to), s0 = strengthScores(from > 0 ? from : f0);
+  if (s1) { L.push('', '## Krachtniveau per spiergroep (60 = gevorderd, 100 = topniveau)', '| spiergroep | begin | eind |', '|---|---|---|'); MORD.forEach(function (m) { if (s1[m] != null) L.push('| ' + MUS[m] + ' | ' + (s0 && s0[m] != null ? s0[m] : '-') + ' | ' + s1[m] + ' |'); }); }
+  var bw = S.body.filter(function (b) { return b.t >= from && b.t <= to; }), wa = Object.keys(S.waist).filter(function (t) { return +t >= from && +t <= to; }).sort();
+  if (bw.length) L.push('', '## Lichaamsgewicht', bw.map(function (b) { return fd(b.t) + ': ' + fmt(b.kg, 1) + ' kg'; }).join('; '));
+  if (wa.length) L.push('', '## Taille', wa.map(function (t) { return fd(+t) + ': ' + fmt(S.waist[t], 1) + ' cm'; }).join('; '));
+  return L.join('\n');
+}
+function deliver(name, text, type) {
+  try {
+    var f = new File([text], name, { type: type });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: name }).catch(function () {}); return; }
+  } catch (e) {}
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: type })); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+function exportSheet() {
+  var r = expRange(), W = S.wk.filter(function (w) { return w.t0 >= r[0] && w.t0 <= r[1]; }).length;
+  openSheet('<h2>Exporteren voor analyse</h2><div class="chips">' + EXPP.map(function (x) { return '<button class="chip' + (expK === x[0] ? ' on' : '') + '" data-a="expk" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+    (expK === 'own' ? '<div class="row"><div class="grow"><label class="lbl">Van</label><input type="date" id="expf" class="inp" value="' + expFrom + '"></div><div class="grow"><label class="lbl">Tot en met</label><input type="date" id="expt" class="inp" value="' + expTo + '"></div></div>' : '') +
+    '<div class="muted" style="margin:8px 0">' + W + ' trainingen in deze periode.</div><button class="btn full" data-a="expcsv">CSV per set (bestand)</button><button class="btn alt full" style="margin-top:8px" data-a="expmd">Samenvatting (tekstbestand)</button><button class="btn alt full" style="margin-top:8px" data-a="expcopy">Samenvatting kopiëren</button><div class="muted" style="margin-top:8px">Plak de samenvatting of geef het bestand aan een assistent om je voortgang te laten analyseren. Het bevat je leeftijd, lengte en gewicht.</div>');
+}
+
 /* ---------- acties ---------- */
 function act(a, b, ev) {
   var D, i, j, A = S.active, v = b.dataset.v;
@@ -911,6 +965,14 @@ function act(a, b, ev) {
       var LAD = { 1: [[0.6, 5]], 2: [[0.5, 6], [0.75, 3]], 3: [[0.4, 8], [0.6, 5], [0.8, 3]] }, wbase = num(wk0 && wk0.w), keepDone = itw.sets.filter(function (q) { return q.u && q.done; }).length;
       var work = itw.sets.filter(function (q) { return !q.u; }), ramp = nw ? LAD[nw].map(function (r) { return { w: r05(wbase * r[0]), r: r[1], u: 1, done: false }; }) : [];
       itw.sets = ramp.concat(work); save(); renderWk(); break;
+    case 'exportsheet': exportSheet(); break;
+    case 'expk': expK = v; exportSheet(); break;
+    case 'expcsv': case 'expmd': case 'expcopy': var rg = expRange(); if ($('expf')) { expFrom = $('expf').value; expTo = $('expt').value; rg = expRange(); }
+      var dd = new Date().toISOString().slice(0, 10);
+      if (a === 'expcsv') deliver('setje-sets-' + dd + '.csv', makeCSV(rg[0], rg[1]), 'text/csv');
+      else if (a === 'expmd') deliver('setje-samenvatting-' + dd + '.md', makeSummary(rg[0], rg[1]), 'text/markdown');
+      else { var tx = makeSummary(rg[0], rg[1]); (navigator.clipboard ? navigator.clipboard.writeText(tx) : Promise.reject()).then(function () { toast('Gekopieerd'); }).catch(function () { deliver('setje-samenvatting-' + dd + '.md', tx, 'text/markdown'); }); }
+      break;
     case 'wutog': A.wuOpen = !(A.wuOpen === undefined ? !A.items.some(function (it) { return it.sets.some(function (s) { return s.done; }); }) : A.wuOpen); save(); renderWk(); break;
     case 'sex': S.profile.sex = v; save(); render(); break;
     case 'schema': loadSchema(); break;
@@ -1061,7 +1123,7 @@ if ('serviceWorker' in navigator) {
 }
 document.title = 'Setje';
 $('title').innerHTML = 'Setje <small style="font-size:12px;font-weight:600;opacity:.7;margin-left:6px">v' + VER + '</small>';
-window.__setje = { patGen: patGen, strengthScores: strengthScores, S: function () { return S; }, importCSV: importCSV, generate: generate, recovery: recovery, strengthScores: strengthScores, render: render, suggest: suggest };
+window.__setje = { makeCSV: makeCSV, makeSummary: makeSummary, patGen: patGen, strengthScores: strengthScores, S: function () { return S; }, importCSV: importCSV, generate: generate, recovery: recovery, strengthScores: strengthScores, render: render, suggest: suggest };
 render();
 if (S.active) openWk();
 else if (!S.setup && !S.wk.length) setupSheet();
