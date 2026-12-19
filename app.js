@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VER = '1.5.2'; var BARKG = 8, BARFROM = Date.parse('2025-12-01T00:00:00Z'), KEY = 'setje.v1';
+var VER = '1.6.0'; var BARKG = 8, BARFROM = Date.parse('2025-12-01T00:00:00Z'), KEY = 'setje.v1';
 var MUS = { ch: 'Borst', ba: 'Rug', sh: 'Schouders', bi: 'Biceps', tr: 'Triceps', qu: 'Quadriceps', ha: 'Hamstrings', gl: 'Billen', ca: 'Kuiten', ab: 'Buik', lb: 'Onderrug' };
 var MORD = ['ch', 'ba', 'sh', 'bi', 'tr', 'ab', 'lb', 'qu', 'ha', 'gl', 'ca'];
 var EQ = { lg: 'Lichaamsgewicht', db: 'Dumbbells', bb: 'Barbell', bk: 'Bank (verstelbaar)', kb: 'Kettlebell', bd: 'Weerstandsbanden', pu: 'Optrekstang', ca: 'Pulleys en lat pulldown', sm: 'Smith machine', ri: 'Turnringen', lm: 'Beenextension en liggende beencurl', ma: 'Andere machines (sportschool)' };
@@ -687,10 +687,44 @@ function manageSheet() {
 }
 
 /* ---------- training in uitvoering ---------- */
+
+var WU_BASE = [['Walking pad, 5 km/u op 8–10% helling', '3–4 min', 'Lichaamstemperatuur omhoog'], ["World's greatest stretch", '4 per kant', 'Heupen, hamstrings, borstwervel'], ['90/90 heupwissel (zittend)', '8 totaal', 'Heupen draaien'], ['Band pull-aparts', '15', 'Schouderbladen en achterkant schouder'], ['Glute bridge met 2 sec pauze', '10', 'Bilspieren aanzetten']];
+var WU_DAY = {
+  squat: [['Diepe squat-hold met dumbbell voor je borst', '2×20 sec', 'Enkels en heupen open voor de squat'], ['Scapula pull-ups aan de stang', '8', 'Schouders klaar voor de chin-ups']],
+  hinge: [['Hip hinge met bezemsteel langs je rug', '10', 'Rugpositie inslijpen'], ['Push-ups, rustig', '8', 'Schouders en borst warm']],
+  lunge: [['Half-kneeling heupbuigerstretch, actief', '5×5 sec per kant', 'Ruimte voor de Bulgarians'], ['Band dislocates', '10', 'Schouders vrij voor boven je hoofd drukken']]
+};
+var WU_POWER = ['Powerblok: squat jumps of pogo hops', '', 'Explosief aanzetten voor de compounds'];
+function wuList(A) {
+  var l = WU_BASE.slice(), first = A.items[0], pat = first ? patOf(getEx(first.x)) : '';
+  if (WU_DAY[pat]) l = l.concat(WU_DAY[pat]);
+  return l.concat([WU_POWER]);
+}
+function addRamp(A) {
+  if (A.back) return; var cs = 0;
+  A.items.forEach(function (it) {
+    if (cs >= 2) return; var e = getEx(it.x); if (e.t !== 'c' || e.k !== 'w' || it.g) return;
+    var w = num(it.sets[0] && it.sets[0].w); cs++; if (!(w >= 20)) return;
+    var ramp = cs === 1 ? [[0.4, 8], [0.6, 5], [0.8, 3]] : [[0.6, 5]];
+    var pre = ramp.map(function (r) { return { w: r05(w * r[0]), r: r[1], u: 1, done: false }; }).filter(function (x) { return x.w >= 8; });
+    it.sets = pre.concat(it.sets);
+  });
+}
+function wuCard(A) {
+  if (A.back || !A.items.length) return '';
+  var l = wuList(A), done = l.filter(function (x, i) { return A.wu && A.wu[i]; }).length, anyDone = A.items.some(function (it) { return it.sets.some(function (s) { return s.done; }); }), open = A.wuOpen === undefined ? !anyDone : A.wuOpen;
+  var h = '<div class="card"><button class="wuh" data-a="wutog"><b>🔥 Warming-up</b><span class="muted">' + done + '/' + l.length + ' · ±9 min ' + (open ? '▾' : '▸') + '</span></button>';
+  if (open) {
+    l.forEach(function (x, i) { h += '<label class="chk wur"><input type="checkbox" data-a="wuchk" data-v="' + i + '"' + (A.wu && A.wu[i] ? ' checked' : '') + '><span><b>' + esc(x[0]) + '</b>' + (x[1] ? ' · ' + esc(x[1]) : '') + '<br><span class="muted">' + esc(x[2]) + '</span></span></label>'; });
+    h += '<div class="muted" style="margin-top:6px">Daarna de opbouwsets (W) bij je compounds. Sla die nooit over.</div>';
+  }
+  return h + '</div>';
+}
 function startActive(gen, t0) {
   S.active = { id: uid(), t0: t0 || Date.now(), name: gen.name || 'Training', back: t0 ? 1 : 0, items: gen.items.map(function (it) { var o = { x: it.x, sets: it.sets.map(function (s) { return { w: s.w, r: s.r, done: false }; }) }; if (it.g) o.g = it.g; if (it.t) o.t = it.t; return o; }) };
   if (deloadOn()) S.active.items.forEach(function (it) { if (it.sets.length > 2) it.sets.pop(); });
   S.active.items.forEach(function (it, i) { if (it.g) syncRounds(S.active.items, i); });
+  addRamp(S.active);
   save(); openWk();
 }
 function openWk() { $('wk').hidden = false; document.body.classList.add('lock'); renderWk(); keepAwake(); }
@@ -709,7 +743,7 @@ function syncRounds(items, i) { var run = grpRun(items, i), mx = 0; run.forEach(
 function renderWk() {
   var A = S.active, el = $('wk'); if (!A) { closeWk(); return; }
   var keep = el.querySelector('.wk-body') ? el.querySelector('.wk-body').scrollTop : 0;
-  var h = '<div class="wk-top"><button class="wbtn" data-a="wmenu" aria-label="Menu">⋯</button><div class="grow"><b>' + esc(A.name) + '</b><div class="muted" id="wel"></div></div><button class="btn acc sm" data-a="wfinish">Afronden</button></div><div class="wk-body">';
+  var h = '<div class="wk-top"><button class="wbtn" data-a="wmenu" aria-label="Menu">⋯</button><div class="grow"><b>' + esc(A.name) + '</b><div class="muted" id="wel"></div></div><button class="btn acc sm" data-a="wfinish">Afronden</button></div><div class="wk-body">' + wuCard(A);
   A.items.forEach(function (it, i) {
     var run = grpRun(A.items, i), first = run.length > 1 && run[0] === i, last = run.length > 1 && run[run.length - 1] === i;
     if (first) h += '<div class="grp"><div class="grph">⚡ ' + (run.length > 2 ? 'Circuit' : 'Superset') + ' · ' + A.items[i].sets.length + ' rondes<span class="muted"> · rust na elke ronde</span></div>';
@@ -753,7 +787,7 @@ function finishSheet() {
 function saveWorkout() {
   var A = S.active, mins = Math.max(1, num($('fmin').value)), items = [], recs = [];
   A.items.forEach(function (it) {
-    var sets = it.sets.filter(function (s) { return s.done && s.r > 0; }).map(function (s) { return { w: num(s.w), r: num(s.r) }; });
+    var sets = it.sets.filter(function (s) { return s.done && s.r > 0; }).map(function (s) { var o = { w: num(s.w), r: num(s.r) }; if (s.u) o.u = 1; return o; });
     if (sets.length) { var before = Math.max.apply(null, [0].concat(hist(it.x).map(function (q) { return bestE(q.sets); }))), now = bestE(sets); if (before > 0 && now > before * 1.005 && getEx(it.x).k === 'w') recs.push(getEx(it.x).nl + ': ' + fmt(now, 1) + ' kg (was ' + fmt(before, 1) + ')'); var oi = { x: it.x, sets: sets }; if (it.g) oi.g = it.g; items.push(oi); }
   });
   var w = { id: A.id, t0: A.t0, t1: A.t0 + mins * 60000, name: A.name, items: items, note: $('fnote').value.trim() }; if (rateV) w.rpe = rateV;
@@ -841,6 +875,7 @@ function act(a, b, ev) {
     case 'dismiss': S.snooze = S.snooze || {}; S.snooze[v] = Date.now() + 7 * DAY; save(); render(); break;
     case 'sdet': var m9 = b.dataset.m, d9 = SDET[m9] || [], kg9 = bodyKg(), ref9 = refFor(m9) * kg9;
       openSheet('<h2>' + MUS[m9] + '</h2><div class="muted">Score = gemiddelde van je 3 beste oefeningen (geschatte 1RM, laatste 4 maanden) tegenover ' + fmt(ref9) + ' kg (= 100 bij ' + fmt(kg9, 1) + ' kg lichaamsgewicht).</div>' + d9.map(function (o, ix) { var e9 = getEx(o.x); return '<div class="li' + (ix > 2 ? ' wu' : '') + '"><div><b>' + esc(e9.nl) + '</b><div class="muted">beste set ' + (o.w ? fmtW(o.w) + ' kg × ' : '') + o.r + (e9.t === 'i' ? ' · isolatie telt 55%' : '') + (e9.eq.indexOf('db') > -1 ? ' · per hand, x2 x0,85' : '') + '</div></div><div style="text-align:right"><b>' + Math.round(o.v / kg9 / refFor(m9) * 100) + '</b><div class="muted">1RM ' + fmt(o.v) + '</div></div></div>'; }).join('') + '<div class="muted" style="margin-top:8px">Grijs telt niet mee. Klopt een oefening niet (verkeerde spier of gewicht)? Pas de spiergroepen aan via ⋯ in een training.</div>'); break;
+    case 'wutog': A.wuOpen = !(A.wuOpen === undefined ? !A.items.some(function (it) { return it.sets.some(function (s) { return s.done; }); }) : A.wuOpen); save(); renderWk(); break;
     case 'sex': S.profile.sex = v; save(); render(); break;
     case 'schema': loadSchema(); break;
     case 'own': startActive({ name: 'Eigen training', items: [] }); act('addex', b); break;
@@ -909,8 +944,8 @@ function act(a, b, ev) {
     case 'chk':
       i = +b.dataset.i; j = +b.dataset.j; var s = A.items[i].sets[j], e = getEx(A.items[i].x);
       if (!s.done) { if (e.k === 'w' && !(num(s.w) > 0)) { toast('Vul eerst het gewicht in'); break; } if (!(num(s.r) > 0)) { toast('Vul de herhalingen in'); break; } s.w = s.w === '' ? 0 : num(s.w); s.r = num(s.r); s.done = true;
-        var gr = grpRun(A.items, i), midGroup = gr.length > 1 && gr[gr.length - 1] !== i; if (!A.back && !midGroup) startRest(plan(e, A.items[i].t).rest);
-        if (e.k === 'w') { var bef = Math.max.apply(null, [0].concat(hist(A.items[i].x).map(function (q) { return bestE(q.sets); }))), sess = 0; A.items[i].sets.forEach(function (q, jj) { if (jj !== j && q.done && q.pr) sess = Math.max(sess, e1rm(q.w, q.r)); }); var v1 = e1rm(s.w, s.r); if (bef > 0 && v1 > bef * 1.005 && v1 > sess) { s.pr = 1; recordPop(e.nl, v1, bef); } else s.pr = 0; }
+        var gr = grpRun(A.items, i), midGroup = gr.length > 1 && gr[gr.length - 1] !== i; if (!A.back && !midGroup) startRest(s.u ? 40 : plan(e, A.items[i].t).rest);
+        if (e.k === 'w' && !s.u) { var bef = Math.max.apply(null, [0].concat(hist(A.items[i].x).map(function (q) { return bestE(q.sets); }))), sess = 0; A.items[i].sets.forEach(function (q, jj) { if (jj !== j && q.done && q.pr) sess = Math.max(sess, e1rm(q.w, q.r)); }); var v1 = e1rm(s.w, s.r); if (bef > 0 && v1 > bef * 1.005 && v1 > sess) { s.pr = 1; recordPop(e.nl, v1, bef); } else s.pr = 0; }
       } else { s.done = false; s.pr = 0; }
       save(); renderWk(); break;
     case 'addset': i = +b.dataset.i; grpRun(A.items, i).forEach(function (k) { var L = A.items[k].sets, lst = L[L.length - 1] || { w: '', r: 10 }; L.push({ w: lst.w, r: lst.r, done: false }); }); save(); renderWk(); break;
@@ -950,6 +985,7 @@ document.addEventListener('click', function (ev) {
 document.addEventListener('change', function (ev) {
   var t = ev.target;
   if (t.dataset.a === 'eq') { var q = t.dataset.v, P = S.profile; P.equip = P.equip.filter(function (x) { return x !== q; }); if (t.checked) P.equip.push(q); save(); return; }
+  if (t.dataset.a === 'wuchk' && S.active) { S.active.wu = S.active.wu || {}; S.active.wu[t.dataset.v] = t.checked; saveSoon(); var l0 = wuList(S.active), n0 = l0.filter(function (x, i) { return S.active.wu[i]; }).length, hd = document.querySelector('.wuh .muted'); if (hd) hd.textContent = n0 + '/' + l0.length + ' · ±9 min ▾'; return; }
   if (t.id === 'page') { S.profile.age = num(t.value); save(); toast('Opgeslagen'); return; }
   if (t.id === 'phgt') { S.profile.height = num(t.value); save(); toast('Opgeslagen'); return; }
   if (t.id === 'pkg') { var kg = num(t.value); if (kg > 20 && kg < 400) { S.profile.kg = kg; S.body.push({ t: Date.now(), kg: kg }); save(); toast('Opgeslagen'); } return; }
