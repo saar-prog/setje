@@ -1,0 +1,15 @@
+{
+  "name": "Setje",
+  "short_name": "Setje",
+  "description": "Krachttraining: slimme trainingen, logboek en progressie. Alles blijft op dit toestel.",
+  "lang": "nl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#3b3a8f",
+  "theme_color": "#3b3a8f",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
