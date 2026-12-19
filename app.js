@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VER = '1.7.1'; var BARKG = 8, BARFROM = Date.parse('2025-12-01T00:00:00Z'), KEY = 'setje.v1';
+var VER = '1.7.2'; var BARKG = 8, BARFROM = Date.parse('2025-12-01T00:00:00Z'), KEY = 'setje.v1';
 var MUS = { ch: 'Borst', ba: 'Rug', sh: 'Schouders', bi: 'Biceps', tr: 'Triceps', qu: 'Quadriceps', ha: 'Hamstrings', gl: 'Billen', ca: 'Kuiten', ab: 'Buik', lb: 'Onderrug' };
 var MORD = ['ch', 'ba', 'sh', 'bi', 'tr', 'ab', 'lb', 'qu', 'ha', 'gl', 'ca'];
 var EQ = { lg: 'Lichaamsgewicht', db: 'Dumbbells', bb: 'Barbell', bk: 'Bank (verstelbaar)', kb: 'Kettlebell', bd: 'Weerstandsbanden', pu: 'Optrekstang', ca: 'Pulleys en lat pulldown', sm: 'Smith machine', ri: 'Turnringen', lm: 'Beenextension en liggende beencurl', ma: 'Andere machines (sportschool)' };
@@ -13,10 +13,10 @@ var FOCUS = [['pat', 'Mijn schema (bewegingspatronen)', null], ['auto', 'Automat
 var LIB = [
 'Push Up|Opdrukken|ch|tr,sh,ab|lg|c|b', 'Incline Push Up|Opdrukken, handen verhoogd|ch|tr,sh|lg,bk|c|b', 'Dumbbell Bench Press|Dumbbell bankdrukken|ch|tr,sh|db,bk|c|w', 'Dumbbell Incline Bench Press/Incline Dumbbell Press|Dumbbell schuin bankdrukken|ch|sh,tr|db,bk|c|w',
 'Dumbbell Floor Press|Dumbbell vloerpers|ch|tr|db|c|w', 'Barbell Bench Press|Bankdrukken (barbell)|ch|tr,sh|bb,bk|c|w', 'Barbell Incline Bench Press|Schuin bankdrukken (barbell)|ch|sh,tr|bb,bk|c|w', 'Close-Grip Bench Press|Bankdrukken, smalle greep|tr|ch,sh|bb,bk|c|w',
-'Dumbbell Fly|Dumbbell flyes|ch|sh|db,bk|i|w', 'Cable Crossover/Cable Fly/Low Cable Chest Fly|Kabel crossover|ch||ca|i|w', 'Chest Press Machine/Machine Chest Press/Machine Bench Press|Borstpers machine|ch|tr,sh|ma|c|w', 'Pec Deck|Pec deck|ch||ma|i|w', 'Smith Machine Bench Press|Bankdrukken Smith machine|ch|tr,sh|ma|c|w',
+'Dumbbell Fly|Dumbbell flyes|ch|sh|db,bk|i|w', 'Cable Crossover/Cable Fly/Low Cable Chest Fly|Kabel crossover|ch||ca|i|w', 'Chest Press Machine/Machine Chest Press/Machine Bench Press|Borstpers machine|ch|tr,sh|ma|c|w', 'Pec Deck|Pec deck|ch||ma|i|w', 'Smith Machine Bench Press|Bankdrukken Smith machine|ch|tr,sh|sm|c|w',
 'Pull Up|Optrekken|ba|bi|pu|c|b', 'Chin Up|Chin-ups|ba|bi|pu|c|b', 'Assisted Pull Up|Geassisteerd optrekken|ba|bi|ma|c|a', 'Loop Band Pull Up|Optrekken met band|ba|bi|pu,bd|c|b', 'Loop Band Chin Up|Chin-up met band|ba|bi|pu,bd|c|b',
 'Lat Pulldown/Wide Grip Lat Pulldown/V-Bar Pulldown|Lat pulldown|ba|bi|ca|c|w', 'Cable Row|Kabelroeien zittend|ba|bi,sh|ca|c|w', 'Dumbbell Row|Dumbbell roeien|ba|bi|db|c|w', 'Shotgun Row|Shotgun row|ba|bi|ca|c|w', 'Bent Over Barbell Row|Barbell roeien voorovergebogen|ba|bi,lb|bb|c|w',
-'Reverse Grip Barbell Bent Over Row|Barbell roeien, onderhandse greep|ba|bi,lb|bb|c|w', 'Smith Machine Bent Over Row|Roeien Smith machine|ba|bi|ma|c|w', 'Machine Row/Seated Machine Row|Roeimachine|ba|bi|ma|c|w', 'Cable Face Pull|Face pull|sh|ba|ca|i|w',
+'Reverse Grip Barbell Bent Over Row|Barbell roeien, onderhandse greep|ba|bi,lb|bb|c|w', 'Smith Machine Bent Over Row|Roeien Smith machine|ba|bi|sm|c|w', 'Machine Row/Seated Machine Row|Roeimachine|ba|bi|ma|c|w', 'Cable Face Pull|Face pull|sh|ba|ca|i|w',
 'Dumbbell Rear Delt Raise|Achterste schouder raise (dumbbell)|sh|ba|db|i|w', 'Dumbbell Shrug|Shrugs (dumbbell)|ba|sh|db|i|w', 'Straight Arm Pulldown|Straight-arm pulldown|ba||ca|i|w',
 'Dumbbell Shoulder Press/Seated Dumbbell Shoulder Press/Standing Dumbbell Shoulder Press/Seated Dumbbell Front Press/Dumbbell Standing Front Press|Dumbbell schouderpers|sh|tr|db|c|w', 'Barbell Shoulder Press/Barbell Overhead Press|Schouderpers (barbell)|sh|tr|bb|c|w', 'Machine Shoulder Press|Schouderpers machine|sh|tr|ma|c|w', 'Dumbbell Lateral Raise|Zijwaartse raise (dumbbell)|sh||db|i|w',
 'Cable Lateral Raise|Zijwaartse raise (kabel)|sh||ca|i|w', 'Dumbbell Front Raise|Front raise (dumbbell)|sh||db|i|w', 'Pike Push Up|Pike push-up|sh|tr,ch|lg|c|b', 'Arnold Press/Arnold Dumbbell Press|Arnold press|sh|tr|db|c|w', 'Loop Band Lateral Raise|Zijwaartse raise met band|sh||bd|i|b',
@@ -26,10 +26,10 @@ var LIB = [
 'Skullcrusher|Skullcrusher (barbell)|tr||bb,bk|i|w', 'Dumbbell Overhead Triceps Extension|Triceps extension boven hoofd (dumbbell)|tr||db|i|w', 'Bench Dip|Dips op bank|tr|ch,sh|bk|c|b', 'Diamond Push Up|Diamant-opdrukken|tr|ch|lg|c|b',
 'Front Squat|Front squat|qu|gl|bb|c|w', 'Bodyweight Squat/Air Squats|Squat (lichaamsgewicht)|qu|gl,ha|lg|c|b', 'Dumbbell Goblet Squat|Goblet squat (dumbbell)|qu|gl|db|c|w', 'Kettlebell Goblet Squat|Goblet squat (kettlebell)|qu|gl|kb|c|w',
 'Dumbbell Bulgarian Split Squat|Bulgaarse split squat|qu|gl,ha|db,bk|c|w', 'Dumbbell Sumo Squat|Sumo squat (dumbbell)|qu|gl,ha|db|c|w', 'Dumbbell Lunge|Lunges (dumbbell)|qu|gl,ha|db|c|w', 'Dumbbell Deficit Reverse Lunge|Reverse lunge (dumbbell)|qu|gl,ha|db|c|w',
-'Dumbbell Curtsy Lunge|Curtsy lunge (dumbbell)|gl|qu|db|c|w', 'Lunge|Lunges (lichaamsgewicht)|qu|gl,ha|lg|c|b', 'Dumbbell Step Up|Step-ups (dumbbell)|qu|gl|db,bk|c|w', 'Leg Press|Beenpers|qu|gl,ha|ma|c|w', 'Leg Extension|Beenextensie|qu||ma|i|w', 'Smith Machine Squat/Back Squat/Smith Squat/Smith Machine Back Squat|Squat Smith machine|qu|gl,ha|ma|c|w',
+'Dumbbell Curtsy Lunge|Curtsy lunge (dumbbell)|gl|qu|db|c|w', 'Lunge|Lunges (lichaamsgewicht)|qu|gl,ha|lg|c|b', 'Dumbbell Step Up|Step-ups (dumbbell)|qu|gl|db,bk|c|w', 'Leg Press|Beenpers|qu|gl,ha|ma|c|w', 'Leg Extension|Beenextensie|qu||ma|i|w', 'Smith Machine Squat/Back Squat/Smith Squat/Smith Machine Back Squat|Squat Smith machine|qu|gl,ha|sm|c|w',
 'Romanian Deadlift|Romanian deadlift (barbell)|ha|gl,lb|bb|c|w', 'Dumbbell Romanian Deadlift|Romanian deadlift (dumbbell)|ha|gl,lb|db|c|w', 'Sumo Deadlift|Sumo deadlift|gl|ha,qu,lb|bb|c|w',
 'Lying Hamstrings Curl|Liggende beencurl|ha||ma|i|w', 'Seated Leg Curl|Zittende beencurl|ha||ma|i|w', 'Good Morning/Stiff-Legged Barbell Good Morning|Good morning|ha|gl,lb|bb|c|w', 'Dumbbell Single Leg Romanian Deadlift|Romanian deadlift op een been|ha|gl|db|c|w', 'Kettlebell Swing|Kettlebell swing|gl|ha,lb|kb|c|w',
-'Smith Machine Glute Bridge|Glute bridge Smith machine|gl|ha|ma|c|w', 'Barbell Hip Thrust|Hip thrust (barbell)|gl|ha|bb,bk|c|w', 'Dumbbell Hip Thrust|Hip thrust (dumbbell)|gl|ha|db,bk|c|w', 'Glute Bridge|Glute bridge|gl|ha|lg|c|b',
+'Smith Machine Glute Bridge|Glute bridge Smith machine|gl|ha|sm|c|w', 'Barbell Hip Thrust|Hip thrust (barbell)|gl|ha|bb,bk|c|w', 'Dumbbell Hip Thrust|Hip thrust (dumbbell)|gl|ha|db,bk|c|w', 'Glute Bridge|Glute bridge|gl|ha|lg|c|b',
 'Cable Hip Extension|Kabel heupextensie|gl||ca|i|w', 'Cable Hip Abduction|Kabel heupabductie|gl||ca|i|w', 'Hip Abduction Machine|Abductormachine|gl||ma|i|w',
 'Standing Dumbbell Calf Raise|Kuitheffen (dumbbell)|ca||db|i|w', 'Calf Raise|Kuitheffen|ca||lg|i|b', 'Seated Calf Raise|Zittend kuitheffen|ca||ma|i|w',
 'Plank|Plank|ab|lb|lg|i|s', 'Crunch/Crunches/Decline Crunch/Bicycle Crunch/Reverse Crunch/Tuck Crunch|Crunch|ab||lg|i|b', 'Cable Crunch|Kabel crunch|ab||ca|i|w', 'Hanging Knee Raise|Hangend knieheffen|ab||pu|i|b', 'Hanging Leg Raise|Hangend beenheffen|ab||pu|i|b', 'Leg Raise|Beenheffen liggend|ab||lg|i|b',
@@ -44,9 +44,9 @@ var LIB = [
 'Handle Band Bicep Curl|Curl met band|bi||bd|i|b', 'Handle Band Rear Deltoid Fly|Achterste schouder fly met band|sh|ba|bd|i|b', 'Side Plank Lift|Side plank lift|ab||lg|i|b', 'Dumbbell Preacher Curls|Preacher curl (dumbbell)|bi||db,bk|i|w',
 'Upright Row|Upright row (barbell)|sh|ba|bb|i|w', 'Dumbbell Upright Row|Upright row (dumbbell)|sh|ba|db|i|w', 'Standing Barbell Calf Raise|Kuitheffen staand (barbell)|ca||bb|i|w', 'Standing Kettlebell Calf Raise|Kuitheffen staand (kettlebell)|ca||kb|i|w',
 'Decline Sit Up/Sit Up|Sit-up|ab||bk|i|b', 'Single Arm Cable Row/Single Arm Cable Row Split Stance|Kabelroeien een arm|ba|bi|ca|c|w', 'Single Arm Lat Pulldown/Half Kneeling Single Arm Lat Pulldown|Lat pulldown een arm|ba|bi|ca|c|w', 'Kettlebell Suitcase Deadlift|Suitcase deadlift (kettlebell)|ha|gl,lb,ab|kb|c|w',
-'Smith Machine Calf Raise|Kuitheffen Smith machine|ca||ma|i|w', 'Loop Band Seated Shoulder Press|Schouderpers met band|sh|tr|bd|c|b', 'Side Plank Clam Lifts|Clam lifts|gl||lg|i|b', 'Reverse Barbell Curl/EZ-Bar Reverse Grip Curl|Reverse curl|bi||bb|i|w',
+'Smith Machine Calf Raise|Kuitheffen Smith machine|ca||sm|i|w', 'Loop Band Seated Shoulder Press|Schouderpers met band|sh|tr|bd|c|b', 'Side Plank Clam Lifts|Clam lifts|gl||lg|i|b', 'Reverse Barbell Curl/EZ-Bar Reverse Grip Curl|Reverse curl|bi||bb|i|w',
 'EZ-Bar Overhead Tricep Extension|Triceps extension boven hoofd (EZ-stang)|tr||bb|i|w', 'Dumbbell Kickbacks|Triceps kickback (dumbbell)|tr||db|i|w', 'Ring Hamstring Curl|Hamstring curl met ringen|ha|gl|lg|i|b', 'Tibialis Raise|Tibialis raise|ca||lg|i|b',
-'Dumbbell Push Press|Push press (dumbbell)|sh|tr|db|c|w', 'Cable Rdl|Kabel RDL|ha|gl|ca|c|w', 'Smith Machine Incline Bench Press|Schuin bankdrukken Smith machine|ch|sh,tr|ma|c|w', 'Renegade Row|Renegade row|ba|ab,bi|db|c|w', 'Ring Row|Roeien met ringen|ba|bi|lg|c|b',
+'Dumbbell Push Press|Push press (dumbbell)|sh|tr|db|c|w', 'Cable Rdl|Kabel RDL|ha|gl|ca|c|w', 'Smith Machine Incline Bench Press|Schuin bankdrukken Smith machine|ch|sh,tr|sm|c|w', 'Renegade Row|Renegade row|ba|ab,bi|db|c|w', 'Ring Row|Roeien met ringen|ba|bi|lg|c|b',
 'TRX Bodysaw|Bodysaw|ab||lg|i|b', 'Leg Pull-In|Leg pull-in|ab||lg|i|b', 'Gorilla Rows|Gorilla rows|ba|bi|kb|c|w', 'Front Plate Raise|Front raise (schijf)|sh||bb|i|w', 'Single Leg Leg Extension|Beenextensie een been|qu||ma|i|w',
  'Cable Wood Chop/Kneeling Cable Wood Chop/Standing Wood choppers|Kabel wood chop|ab|ba,sh|ca|i|w', 'Pallof Press/Half Kneeling Pallof Press|Pallof press|ab|sh|ca|i|w', 'Reverse Lunge|Reverse lunge|qu|gl,ha|lg|c|b', 'Side Lunge|Zijwaartse lunge|qu|gl|lg|c|b', 'Hip Thrust|Hip thrust|gl|ha|bb,bk|c|w', 'Back Extensions|Rugextensie (meerdere)|lb|gl,ha|lg|i|b', 'Dumbbell Side Bend|Zijwaartse buiging (dumbbell)|ab||db|i|w', 'Russian Twist|Russian twist|ab||lg|i|b',
 'Incline Back Extension|Rugextensie (schuin bankje)|lb|gl,ha|ma|i|w', 'Back Extension Glute bias|Rugextensie, billen-focus|gl|lb,ha|ma|i|w', 'Back Extension|Rugextensie|lb|gl,ha|lg|i|b', 'Superman|Superman|lb|gl|lg|i|b'
@@ -73,6 +73,8 @@ function load() {
   try { S = JSON.parse(localStorage.getItem(KEY)) || blank(); } catch (e) { S = blank(); }
   var b = blank(); Object.keys(b).forEach(function (k) { if (S[k] === undefined) S[k] = b[k]; });
   S.ov = S.ov || {}; S.pin = S.pin || {}; S.waist = S.waist || {};
+  if (S.profile.bar == null) S.profile.bar = true;
+  if (!S.barfix) { S.barfix = 1; S.wk.forEach(function (w) { if (!w.imp || w.t0 < BARFROM) return; (w.items || []).forEach(function (it) { if (/^smith-machine-/.test(it.x) && it.x !== 'smith-machine-deadlift') (it.sets || []).forEach(function (st) { if (st.w > 0) st.w += BARKG; }); }); }); }
   if (!S.profile.eqv2) { S.profile.equip = EQHOME.slice(); S.profile.eqv2 = 1; }
   var keep = [], mapTo = { 'back-squat': 'smith-machine-squat', 'deadlift': 'smith-machine-deadlift' }, chg = false;
   S.custom.forEach(function (c) {
@@ -190,11 +192,13 @@ function suggest(x, n, ov) {
   }
   return out;
 }
+function barOff(x) { return S.profile.bar && getEx(x).eq.indexOf('sm') > -1 ? BARKG : 0; }
+function shW(x, w) { return w === '' || w == null ? w : Math.max(0, w - barOff(x)); }
 function suggestNote(x) {
   var h = hist(x)[0]; if (!h) return 'Eerste keer: kies een gewicht waarbij je 2 herhalingen over hebt.';
   var ws = h.sets.filter(function (s) { return !s.u && s.r > 0; }); if (!ws.length) return '';
   var b = ws.reduce(function (a, s) { return e1rm(s.w, s.r) > e1rm(a.w, a.r) ? s : a; }, ws[0]);
-  return 'Vorige keer ' + fmtDate(h.t) + ': ' + (b.w ? fmtW(b.w) + ' kg × ' : '') + b.r;
+  return 'Vorige keer ' + fmtDate(h.t) + ': ' + (b.w ? fmtW(shW(x, b.w)) + ' kg × ' : '') + b.r;
 }
 
 /* ---------- training voorstellen ---------- */
@@ -641,7 +645,8 @@ function vMore() {
   var nfav = Object.keys(S.fav).length, nh = Object.keys(S.hide).length;
   h += '<div class="card"><h2>Oefeningen</h2><div class="muted">★ komt vaker voor in je voorstel.</div><button class="btn alt full" style="margin-top:10px" data-a="manage">Favorieten en verborgen (' + nfav + ' / ' + nh + ')</button><button class="btn alt full" style="margin-top:8px" data-a="newex">Eigen oefening toevoegen</button></div>';
   h += '<div class="card"><h2>Oude trainingen importeren</h2><div class="muted">Kies een .csv-export (kolommen Date, Exercise, Reps, Weight(kg)). Dubbel importeren kan geen kwaad.</div><input type="file" id="impf" accept=".csv,text/csv,text/plain" hidden><button class="btn full" style="margin-top:10px" data-a="import">Kies bestand</button></div>';
-  h += '<div class="card"><h2>Exporteren voor analyse</h2><div class="muted">Kies een periode en exporteer je trainingen als CSV of samenvatting.</div><button class="btn alt full" style="margin-top:10px" data-a="exportsheet">Exporteren</button></div><div class="card"><h2>Back-up</h2><div class="muted">Alles staat alleen op dit toestel. Maak af en toe een back-up.</div><div class="row" style="margin-top:10px"><button class="btn alt grow" data-a="export">Back-up maken</button><button class="btn alt grow" data-a="restore">Terugzetten</button></div><input type="file" id="resf" accept=".json,application/json" hidden></div>';
+  h += '<div class="card"><h2>Smith machine</h2><div class="muted">Vul alleen de schijven in; Setje telt de stang van ' + BARKG + ' kg er zelf bij op voor opslag, score en voorstellen.</div><button class="btn ' + (S.profile.bar ? '' : 'alt ') + 'full" style="margin-top:10px" data-a="bartog">' + (S.profile.bar ? 'Stang tellen we mee: aan' : 'Stang tellen we mee: uit') + '</button></div>' +
+    '<div class="card"><h2>Exporteren voor analyse</h2><div class="muted">Kies een periode en exporteer je trainingen als CSV of samenvatting.</div><button class="btn alt full" style="margin-top:10px" data-a="exportsheet">Exporteren</button></div><div class="card"><h2>Back-up</h2><div class="muted">Alles staat alleen op dit toestel. Maak af en toe een back-up.</div><div class="row" style="margin-top:10px"><button class="btn alt grow" data-a="export">Back-up maken</button><button class="btn alt grow" data-a="restore">Terugzetten</button></div><input type="file" id="resf" accept=".json,application/json" hidden></div>';
   h += '<div class="card"><h2>App bijwerken</h2><div class="muted">Versie ' + VER + '. Mis je een nieuwe functie? Tik hieronder. Je gegevens blijven bewaard.</div><button class="btn alt full" style="margin-top:10px" data-a="refresh">Nu bijwerken</button></div>';
   h += '<div class="card"><h2>Over Setje</h2><div class="muted">Setje is een eigen app, niet gemaakt door of verbonden met andere trainingsapps. Geen account, geen advertenties, geen tracking; niets verlaat je telefoon. Krachtniveau en hersteltijd zijn schattingen en geen medisch advies. Stop bij pijn.</div></div>';
   return h;
@@ -654,7 +659,7 @@ function wdetail(id) {
   var w = S.wk.filter(function (x) { return x.id === id; })[0]; if (!w) return;
   var h = '<h2>' + esc(w.name || 'Training') + '</h2><div class="muted">' + fmtDate(w.t0, 1) + ' · ' + Math.round(((w.t1 || w.t0) - w.t0) / 60000) + ' min · ca. ' + kcalOf(w) + ' kcal' + (w.rpe ? ' · ' + RATES[w.rpe - 1][0] : '') + (w.cardio ? ' · ' + w.cardio + ' min cardio' : '') + '</div>';
   (w.items || []).forEach(function (it) {
-    h += '<div class="card"><b>' + esc(getEx(it.x).nl) + '</b>' + it.sets.map(function (s, i) { return '<div class="row sp li' + (s.u ? ' wu' : '') + '"><span>' + (s.u ? 'warming-up' : 'Set ' + (i + 1)) + '</span><span>' + (getEx(it.x).k === 's' ? s.r + ' sec' : (s.w ? fmtW(s.w) + ' kg × ' : '') + s.r) + '</span></div>'; }).join('') + '</div>';
+    h += '<div class="card"><b>' + esc(getEx(it.x).nl) + '</b>' + it.sets.map(function (s, i) { return '<div class="row sp li' + (s.u ? ' wu' : '') + '"><span>' + (s.u ? 'warming-up' : 'Set ' + (i + 1)) + '</span><span>' + (getEx(it.x).k === 's' ? s.r + ' sec' : (s.w ? fmtW(shW(it.x, s.w)) + ' kg × ' : '') + s.r) + '</span></div>'; }).join('') + '</div>';
   });
   h += '<div class="row"><button class="btn alt grow" data-a="redo" data-id="' + id + '">Opnieuw doen</button><button class="btn bad grow" data-a="wdel" data-id="' + id + '">Verwijderen</button></div>';
   openSheet(h);
@@ -734,7 +739,7 @@ function closeWk() { $('wk').hidden = true; document.body.classList.remove('lock
 function keepAwake() { if (navigator.wakeLock && !wake) navigator.wakeLock.request('screen').then(function (l) { wake = l; l.addEventListener('release', function () { wake = null; }); }).catch(function () {}); }
 function prevSetText(x, i) {
   var hs = hist(x)[0]; if (!hs) return '–'; var ws = workOnly(hs.sets, getEx(x)), s = ws[Math.min(i, ws.length - 1)]; if (!s) return '–';
-  return getEx(x).k === 's' ? s.r + ' s' : (s.w ? fmtW(s.w) + '×' : '') + s.r;
+  return getEx(x).k === 's' ? s.r + ' s' : (s.w ? fmtW(shW(x, s.w)) + '×' : '') + s.r;
 }
 function grpRun(items, i) {
   var g = items[i].g; if (!g) return [i]; var a = i, b = i;
@@ -754,7 +759,7 @@ function renderWk() {
     h += (hist(it.x).length ? '' : '<div class="muted hint">' + esc(suggestNote(it.x)) + '</div>') + '<div class="sr hd"><span>Set</span><span>Vorige</span><span>' + unit + '</span><span>' + (e.k === 's' ? 'sec' : 'reps') + '</span><span></span></div>';
     it.sets.forEach(function (s, j) {
       h += '<div class="sr' + (s.done ? ' done' : '') + (s.u ? ' wu' : '') + '"><span>' + (s.u ? 'W' : (s.pr ? '🏆' : (j + 1))) + '</span><span class="muted">' + esc(prevSetText(it.x, j)) + '</span>' +
-        (e.k === 's' ? '<span></span>' : '<input class="inp" inputmode="decimal" data-i="' + i + '" data-j="' + j + '" data-f="w" value="' + (s.w === '' || s.w == null ? '' : fmtW(s.w)) + '" aria-label="Gewicht">') +
+        (e.k === 's' ? '<span></span>' : '<input class="inp" inputmode="decimal" data-i="' + i + '" data-j="' + j + '" data-f="w" value="' + (s.w === '' || s.w == null ? '' : fmtW(shW(it.x, s.w))) + '" aria-label="Gewicht">') +
         '<input class="inp" inputmode="numeric" data-i="' + i + '" data-j="' + j + '" data-f="r" value="' + (s.r || '') + '" aria-label="Herhalingen"><button class="ck' + (s.done ? ' on' : '') + '" data-a="chk" data-i="' + i + '" data-j="' + j + '" aria-label="Klaar">✓</button></div>';
     });
     h += '<div class="row" style="margin-top:6px"><button class="btn alt sm grow" data-a="addset" data-i="' + i + '">+ Set</button>' + (e.k === 'w' ? '<button class="btn alt sm grow" data-a="addwu" data-i="' + i + '">🔥 +W</button>' + (it.sets.some(function (q) { return q.u; }) ? '<button class="btn alt sm" data-a="delwu" data-i="' + i + '" aria-label="Warming-up set weg">−W</button>' : '') : '') + (it.sets.length > 1 ? '<button class="btn alt sm grow" data-a="delset" data-i="' + i + '">− Set</button>' : '') + '</div>' + (i > 0 && !(it.g && it.g === A.items[i - 1].g) ? '<button class="btn alt sm full" style="margin-top:6px" data-a="link" data-i="' + i + '">⚡ Superset met vorige</button>' : '') + '</div>';
@@ -967,6 +972,7 @@ function act(a, b, ev) {
       var LAD = { 1: [[0.6, 5]], 2: [[0.5, 6], [0.75, 3]], 3: [[0.4, 8], [0.6, 5], [0.8, 3]] }, wbase = num(wk0 && wk0.w), keepDone = itw.sets.filter(function (q) { return q.u && q.done; }).length;
       var work = itw.sets.filter(function (q) { return !q.u; }), ramp = nw ? LAD[nw].map(function (r) { return { w: r05(wbase * r[0]), r: r[1], u: 1, done: false }; }) : [];
       itw.sets = ramp.concat(work); save(); renderWk(); break;
+    case 'bartog': S.profile.bar = !S.profile.bar; save(); render(); break;
     case 'exportsheet': exportSheet(); break;
     case 'expk': expK = v; exportSheet(); break;
     case 'expcsv': case 'expmd': case 'expcopy': var rg = expRange(); if ($('expf')) { expFrom = $('expf').value; expTo = $('expt').value; rg = expRange(); }
@@ -1056,9 +1062,9 @@ function act(a, b, ev) {
       openSheet('<h2>' + esc(getEx(A.items[i].x).nl) + '</h2>' + (lk ? '<button class="btn full" data-a="unlink" data-i="' + i + '">Los maken uit superset/circuit</button>' : (i > 0 ? '<button class="btn full" data-a="link" data-i="' + i + '">⚡ Koppel aan vorige oefening</button>' : '')) + '<button class="btn alt full" style="margin-top:8px" data-a="swap" data-i="' + i + '">Vervangen door alternatief</button><button class="btn alt full" style="margin-top:8px" data-a="muscles" data-i="' + i + '">Spiergroepen aanpassen</button><button class="btn alt full" style="margin-top:8px" data-a="pinsheet" data-i="' + i + '">📌 Doel zelf vastzetten</button><button class="btn alt full" style="margin-top:8px" data-a="hide" data-i="' + i + '">Nooit meer voorstellen</button><button class="btn bad full" style="margin-top:8px" data-a="rmex" data-i="' + i + '">Uit deze training halen</button>'); break;
     case 'link': i = +b.dataset.i; var gid = A.items[i - 1].g || uid(); A.items[i - 1].g = gid; A.items[i].g = gid; syncRounds(A.items, i); save(); closeSheet(); renderWk(); break;
     case 'unlink': i = +b.dataset.i; A.items[i].g = ''; save(); closeSheet(); renderWk(); break;
-    case 'pinsheet': i = +b.dataset.i; var px = A.items[i].x, pn = S.pin[px] || { w: (A.items[i].sets[0] || {}).w || '', r: (A.items[i].sets[0] || {}).r || '' };
+    case 'pinsheet': i = +b.dataset.i; var px = A.items[i].x, pn0 = S.pin[px] || A.items[i].sets[0] || {}, pn = { w: shW(px, pn0.w) || '', r: pn0.r || '' };
       openSheet('<h2>' + esc(getEx(px).nl) + '</h2><div class="muted">Deze oefening volgt jouw doel in plaats van het voorstel van de app, tot je het loslaat.</div><label class="lbl">Gewicht (kg)</label><input id="pw" class="inp" inputmode="decimal" value="' + pn.w + '"><label class="lbl">Herhalingen</label><input id="pr" class="inp" inputmode="numeric" value="' + pn.r + '"><div class="row" style="margin-top:12px">' + (S.pin[px] ? '<button class="btn alt grow" data-a="pinoff" data-x="' + px + '">Loslaten</button>' : '') + '<button class="btn grow" data-a="pinsave" data-x="' + px + '" data-i="' + i + '">Vastzetten</button></div>'); break;
-    case 'pinsave': var pw = num($('pw').value), pr = num($('pr').value); if (!(pr > 0)) { toast('Vul herhalingen in'); break; } S.pin[b.dataset.x] = { w: pw, r: pr }; A.items[+b.dataset.i].sets.forEach(function (st) { if (!st.done) { st.w = pw; st.r = pr; } }); save(); closeSheet(); renderWk(); break;
+    case 'pinsave': var pw = num($('pw').value) + barOff(b.dataset.x), pr = num($('pr').value); if (!(pr > 0)) { toast('Vul herhalingen in'); break; } S.pin[b.dataset.x] = { w: pw, r: pr }; A.items[+b.dataset.i].sets.forEach(function (st) { if (!st.done) { st.w = pw; st.r = pr; } }); save(); closeSheet(); renderWk(); break;
     case 'pinoff': delete S.pin[b.dataset.x]; save(); closeSheet(); renderWk(); break;
     case 'waistadd': var wc = num($('wcm').value); if (wc > 40 && wc < 200) { S.waist[Date.now()] = wc; save(); render(); } else toast('Vul je taille in cm in'); break;
     case 'muscles': muscleSheet(A.items[+b.dataset.i].x); break;
@@ -1106,7 +1112,7 @@ document.addEventListener('change', function (ev) {
 document.addEventListener('input', function (ev) {
   var t = ev.target;
   if (t.id === 'pq') { pickState.q = t.value; var p = $('plist'); drawPickList(); return; }
-  if (t.dataset.f && S.active) { var s = S.active.items[+t.dataset.i].sets[+t.dataset.j]; s[t.dataset.f] = t.value === '' ? '' : num(t.value); if (s.done) s.done = false, t.parentNode.classList.remove('done'), t.parentNode.querySelector('.ck').classList.remove('on'); saveSoon(); }
+  if (t.dataset.f && S.active) { var s = S.active.items[+t.dataset.i].sets[+t.dataset.j]; s[t.dataset.f] = t.value === '' ? '' : num(t.value) + (t.dataset.f === 'w' ? barOff(S.active.items[+t.dataset.i].x) : 0); if (s.done) s.done = false, t.parentNode.classList.remove('done'), t.parentNode.querySelector('.ck').classList.remove('on'); saveSoon(); }
 });
 function drawPickList() { var sel = document.activeElement && document.activeElement.id === 'pq'; var pos = sel ? document.activeElement.selectionStart : 0; drawPick(); if ($('pq')) { $('pq').focus(); $('pq').setSelectionRange(pos, pos); } }
 document.addEventListener('visibilitychange', function () { if (!document.hidden) { if (S.active && !$('wk').hidden) keepAwake(); tick(); } });
