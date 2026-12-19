@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VER = '1.6.1'; var BARKG = 8, BARFROM = Date.parse('2025-12-01T00:00:00Z'), KEY = 'setje.v1';
+var VER = '1.6.2'; var BARKG = 8, BARFROM = Date.parse('2025-12-01T00:00:00Z'), KEY = 'setje.v1';
 var MUS = { ch: 'Borst', ba: 'Rug', sh: 'Schouders', bi: 'Biceps', tr: 'Triceps', qu: 'Quadriceps', ha: 'Hamstrings', gl: 'Billen', ca: 'Kuiten', ab: 'Buik', lb: 'Onderrug' };
 var MORD = ['ch', 'ba', 'sh', 'bi', 'tr', 'ab', 'lb', 'qu', 'ha', 'gl', 'ca'];
 var EQ = { lg: 'Lichaamsgewicht', db: 'Dumbbells', bb: 'Barbell', bk: 'Bank (verstelbaar)', kb: 'Kettlebell', bd: 'Weerstandsbanden', pu: 'Optrekstang', ca: 'Pulleys en lat pulldown', sm: 'Smith machine', ri: 'Turnringen', lm: 'Beenextension en liggende beencurl', ma: 'Andere machines (sportschool)' };
@@ -766,17 +766,36 @@ function tick() {
   var r = $('rest'); if (!r) return;
   if (S.rest && S.rest.end > Date.now() - 1500) {
     var left = (S.rest.end - Date.now()) / 1000; r.hidden = false;
-    if (left <= 0) { if (!S.rest.fired) { S.rest.fired = 1; beep(); } r.innerHTML = '<b>Rust voorbij</b><button class="btn sm alt" data-a="rskip">OK</button>'; }
-    else r.innerHTML = '<b>Rust ' + fmtDur(left) + '</b><div class="bar"><i style="width:' + Math.round(left / S.rest.total * 100) + '%"></i></div><button class="btn sm alt" data-a="radd">+15 s</button><button class="btn sm alt" data-a="rskip">Sla over</button>';
+    if (left <= 0) { if (!S.rest.fired) { S.rest.fired = 1; beep(); } r.classList.add('go'); r.innerHTML = '<b>Rust voorbij – volgende set!</b><button class="btn sm alt" data-a="rskip">OK</button>'; }
+    else { r.classList.remove('go'); r.innerHTML = '<b>Rust ' + fmtDur(left) + '</b><div class="bar"><i style="width:' + Math.round(left / S.rest.total * 100) + '%"></i></div><button class="btn sm alt" data-a="radd">+15 s</button><button class="btn sm alt" data-a="rskip">Sla over</button>'; }
   } else r.hidden = true;
 }
-function beep() { try { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); var o = audio.createOscillator(), g = audio.createGain(); o.connect(g); g.connect(audio.destination); o.frequency.value = 880; g.gain.value = 0.15; o.start(); o.stop(audio.currentTime + 0.25); if (navigator.vibrate) navigator.vibrate(200); } catch (e) {} }
+var beepEl = null, beepReady = false;
+function makeBeepEl() {
+  try {
+    var sr = 22050, n = Math.floor(sr * 1.1), buf = new Uint8Array(44 + n * 2), dv = new DataView(buf.buffer);
+    function ws(o, t) { for (var i = 0; i < t.length; i++) buf[o + i] = t.charCodeAt(i); }
+    ws(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); ws(8, 'WAVE'); ws(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); ws(36, 'data'); dv.setUint32(40, n * 2, true);
+    for (var i = 0; i < n; i++) { var t = i / sr, ph = t % 0.36, on = ph < 0.2 && t < 1.05, env = on ? Math.min(1, ph / 0.01) * Math.min(1, (0.2 - ph) / 0.02) : 0; dv.setInt16(44 + i * 2, Math.round(Math.sin(2 * Math.PI * 988 * t) * 0.6 * env * 32767), true); }
+    var bin = ''; for (var k = 0; k < buf.length; k++) bin += String.fromCharCode(buf[k]);
+    beepEl = new Audio('data:audio/wav;base64,' + btoa(bin)); beepEl.preload = 'auto'; beepEl.volume = 1;
+  } catch (e) { beepEl = null; }
+}
+function unlockBeep() {
+  if (!beepEl) makeBeepEl(); if (!beepEl || beepReady) return;
+  try { beepEl.muted = true; var pr = beepEl.play(); var done = function () { try { beepEl.pause(); beepEl.currentTime = 0; beepEl.muted = false; beepReady = true; } catch (e) {} }; if (pr && pr.then) pr.then(done).catch(function () { beepEl.muted = false; }); else done(); } catch (e) {}
+}
+function beep() {
+  try { if (beepEl) { beepEl.muted = false; beepEl.currentTime = 0; var pr = beepEl.play(); if (pr && pr.catch) pr.catch(function () {}); } } catch (e) {}
+  try { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); var o = audio.createOscillator(), g = audio.createGain(); o.connect(g); g.connect(audio.destination); o.frequency.value = 988; g.gain.value = 0.15; o.start(); o.stop(audio.currentTime + 0.25); } catch (e) {}
+  try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
+}
 function recordPop(name, now, before) {
   var d = document.createElement('div'); d.className = 'pop'; d.innerHTML = '<div class="trophy">🏆</div><b>Nieuw record!</b><span>' + esc(name) + '</span><span class="muted">' + fmt(now, 1) + ' kg geschat 1RM (was ' + fmt(before, 1) + ')</span>';
   document.body.appendChild(d); try { if (navigator.vibrate) navigator.vibrate([80, 60, 80]); } catch (e) {}
   setTimeout(function () { d.classList.add('out'); }, 2600); setTimeout(function () { d.remove(); }, 3100);
 }
-function startRest(sec) { S.rest = { end: Date.now() + sec * 1000, total: sec }; try { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) {} tick(); }
+function startRest(sec) { unlockBeep(); S.rest = { end: Date.now() + sec * 1000, total: sec }; try { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) {} tick(); }
 var RATES = [['😌', 'Licht'], ['🙂', 'Goed'], ['😤', 'Pittig'], ['🥵', 'Zwaar'], ['💀', 'Kapot']], rateV = 0;
 function finishSheet() {
   var A = S.active, done = 0; A.items.forEach(function (it) { done += it.sets.filter(function (s) { return s.done; }).length; });
