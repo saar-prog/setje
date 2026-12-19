@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VER = '1.5.0'; var BARKG = 8, BARFROM = Date.parse('2025-12-01T00:00:00Z'), KEY = 'setje.v1';
+var VER = '1.5.1'; var BARKG = 8, BARFROM = Date.parse('2025-12-01T00:00:00Z'), KEY = 'setje.v1';
 var MUS = { ch: 'Borst', ba: 'Rug', sh: 'Schouders', bi: 'Biceps', tr: 'Triceps', qu: 'Quadriceps', ha: 'Hamstrings', gl: 'Billen', ca: 'Kuiten', ab: 'Buik', lb: 'Onderrug' };
 var MORD = ['ch', 'ba', 'sh', 'bi', 'tr', 'ab', 'lb', 'qu', 'ha', 'gl', 'ca'];
 var EQ = { lg: 'Lichaamsgewicht', db: 'Dumbbells', bb: 'Barbell', bk: 'Bank (verstelbaar)', kb: 'Kettlebell', bd: 'Weerstandsbanden', pu: 'Optrekstang', ca: 'Pulleys en lat pulldown', sm: 'Smith machine', ri: 'Turnringen', lm: 'Beenextension en liggende beencurl', ma: 'Andere machines (sportschool)' };
@@ -319,24 +319,32 @@ function replacements(x) {
 }
 
 /* ---------- krachtniveau per spiergroep (eigen schatting, geen Fitbod) ---------- */
-var REF = { ch: 1.25, ba: 1.1, sh: 0.8, bi: 0.6, tr: 0.65, qu: 1.75, ha: 1.75, gl: 2.0, ca: 1.4, ab: 1.0, lb: 1.2 };
+/* 100 = topniveau (ca. 1,25x 'gevorderd'). Grove richtwaarden (geschatte 1RM / lichaamsgewicht) voor vrouwen, afgeleid van gangbare krachtnormen; mannen x1,4, boven 40 jaar -1% per jaar */
+var REF = { ch: 1.25, ba: 1.25, sh: 0.8, bi: 0.7, tr: 0.75, qu: 1.9, ha: 1.9, gl: 3.0, ca: 1.6, ab: 1.1, lb: 1.5 };
+function refFor(m) { var P = S.profile, f = P.sex === 'm' ? 1.4 : 1, a = +P.age || 0; if (a > 40) f *= Math.max(0.6, 1 - (a - 40) * 0.01); return REF[m] * f; }
 var LEVELS = [[20, 'Beginner'], [40, 'Basis'], [60, 'Gemiddeld'], [80, 'Gevorderd'], [999, 'Sterk']];
 function levelName(sc) { for (var i = 0; i < LEVELS.length; i++) if (sc < LEVELS[i][0]) return LEVELS[i][1]; return 'Sterk'; }
 function strengthScores(asOf) {
   var kg = bodyKg(), out = {}; if (!kg) return null;
-  var from = asOf - 120 * DAY, best = {};
+  var from = asOf - 120 * DAY, per = {};
   nowSorted().forEach(function (w) {
     if (w.t0 > asOf || w.t0 < from) return;
     (w.items || []).forEach(function (it) {
       var e = getEx(it.x); if (!e.p.length || e.k === 's') return;
       workSets(it).forEach(function (s) {
-        var wt = s.w; if (e.k === 'b') wt = kg * 0.65 + s.w; else if (e.k === 'a') wt = Math.max(0, kg * 0.9 - s.w); else if (e.eq.indexOf('db') > -1 || e.eq.indexOf('kb') > -1) wt = s.w * 2;
+        var wt = s.w; if (e.k === 'b') wt = kg * 0.65 + s.w; else if (e.k === 'a') wt = Math.max(0, kg * 0.9 - s.w); else if (e.eq.indexOf('db') > -1 || e.eq.indexOf('kb') > -1) wt = s.w * 2 * 0.85;
         var v = e1rm(wt, s.r) * (e.t === 'c' ? 1 : 0.55);
-        e.p.forEach(function (m) { if (!(best[m] > v)) best[m] = v; });
+        e.p.forEach(function (m) { per[m] = per[m] || {}; if (!(per[m][it.x] > v)) per[m][it.x] = v; });
       });
     });
   });
-  var any = false; MORD.forEach(function (m) { if (best[m]) { any = true; out[m] = Math.min(120, Math.round(best[m] / kg / REF[m] * 100)); } });
+  var any = false;
+  MORD.forEach(function (m) {
+    if (!per[m]) return;
+    var vs = Object.keys(per[m]).map(function (x) { return per[m][x]; }).sort(function (a, b) { return b - a; }).slice(0, 3);
+    var avg = vs.reduce(function (a, b) { return a + b; }, 0) / vs.length; any = true;
+    out[m] = Math.min(100, Math.round(avg / kg / refFor(m) * 100));
+  });
   return any ? out : null;
 }
 
@@ -574,12 +582,12 @@ function vProg() {
       var d = prev && prev[m] != null ? sc[m] - prev[m] : null;
       h += '<div class="nut"><span>' + MUS[m] + '</span><div class="bar"><i style="width:' + Math.min(100, sc[m]) + '%"></i></div><span>' + sc[m] + (d ? ' <small class="' + (d > 0 ? 'up' : 'dn') + '">' + (d > 0 ? '+' : '') + d + '</small>' : '') + '</span></div>';
     });
-    h += '<div class="muted" style="margin-top:8px">Schatting op basis van je beste sets (4 maanden) en lichaamsgewicht. 100 = gevorderd.</div>';
+    h += '<div class="muted" style="margin-top:8px">Gemiddelde van je 3 beste oefeningen per spier (4 maanden), tegenover lichaamsgewicht' + (S.profile.age && S.profile.sex ? '' : '. Vul leeftijd en geslacht in onder Meer') + '. 60 = gevorderd, 100 = topniveau.</div>';
   }
   h += '</div>';
   var tp = [], mo; for (mo = 12; mo >= 0; mo--) { var at = now - mo * 30 * DAY, sc2 = strengthScores(at); if (sc2) { var vv = Object.keys(sc2).map(function (m) { return sc2[m]; }); tp.push({ x: at, y: vv.reduce(function (a, b) { return a + b; }, 0) / vv.length }); } }
   var wk = Object.keys(S.waist).map(function (t) { return { x: +t, y: S.waist[t] }; }).sort(function (a, b) { return a.x - b.x; });
-  h += '<div class="card"><h2>Kracht en taille</h2><div class="muted">Krachtniveau (gemiddeld)</div>' + lineChart(tp) + '<div class="muted" style="margin-top:10px">Taille (cm)' + (wk.length ? ', laatste ' + fmt(wk[wk.length - 1].y, 1) : '') + '</div>' + lineChart(wk) + '<div class="row" style="margin-top:8px"><input id="wcm" class="inp grow" inputmode="decimal" placeholder="cm"><button class="btn" data-a="waistadd">Opslaan</button></div></div>';
+  h += '<div class="card"><h2>Kracht en taille</h2><div class="muted">Krachtniveau (gemiddeld)</div>' + lineChart(tp) + '<div class="muted" style="margin-top:10px">Taille (cm)' + (wk.length ? ', laatste ' + fmt(wk[wk.length - 1].y, 1) : '') + (wk.length && S.profile.height > 100 ? ' · taille/lengte ' + fmt(wk[wk.length - 1].y / S.profile.height, 2) + ' (onder 0,5 is gezond)' : '') + '</div>' + lineChart(wk) + '<div class="row" style="margin-top:8px"><input id="wcm" class="inp grow" inputmode="decimal" placeholder="cm"><button class="btn" data-a="waistadd">Opslaan</button></div></div>';
   /* wat je vooral doet */
   var since = now - 90 * DAY, recent = W.filter(function (w) { return w.t0 > since; }), cnt = {}, mset = {}, tot = 0;
   var ycnt = {}; W.filter(function (w) { return w.t0 > now - 365 * DAY; }).forEach(function (w) { (w.items || []).forEach(function (it) { ycnt[it.x] = (ycnt[it.x] || 0) + 1; }); });
@@ -620,7 +628,7 @@ function vProg() {
 }
 function vMore() {
   var P = S.profile, h = '';
-  h += '<div class="card"><h2>Jij</h2><label class="lbl">Lichaamsgewicht (kg)</label><input id="pkg" class="inp" inputmode="decimal" value="' + (bodyKg() || '') + '" data-a-change="pkg">' +
+  h += '<div class="card"><h2>Jij</h2><label class="lbl">Lichaamsgewicht (kg)</label><input id="pkg" class="inp" inputmode="decimal" value="' + (bodyKg() || '') + '" data-a-change="pkg"><div class="row"><div class="grow"><label class="lbl">Leeftijd</label><input id="page" class="inp" inputmode="numeric" value="' + (P.age || '') + '"></div><div class="grow"><label class="lbl">Lengte (cm)</label><input id="phgt" class="inp" inputmode="numeric" value="' + (P.height || '') + '"></div></div><label class="lbl">Geslacht (voor krachtnormen)</label><div class="chips">' + [['v', 'Vrouw'], ['m', 'Man']].map(function (x) { return '<button class="chip' + ((P.sex || 'v') === x[0] ? ' on' : '') + '" data-a="sex" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
     '<label class="lbl">Doel</label>' + Object.keys(GOALS).map(function (g) { return '<button class="opt' + (P.goal === g ? ' on' : '') + '" data-a="goal" data-v="' + g + '"><b>' + GOALS[g][0] + '</b><span>' + GOALS[g][1] + '</span></button>'; }).join('') +
     '<label class="lbl">Trainingen per week</label><div class="chips">' + [2, 3, 4, 5, 6].map(function (n) { return '<button class="chip' + ((P.week || 3) === n ? ' on' : '') + '" data-a="week" data-v="' + n + '">' + n + '</button>'; }).join('') + '</div><label class="lbl">Ervaring</label><div class="chips">' + [['nw', 'Beginner'], ['mid', 'Gemiddeld'], ['adv', 'Ervaren']].map(function (x) { return '<button class="chip' + (P.exp === x[0] ? ' on' : '') + '" data-a="exp" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div>';
   h += '<div class="card"><h2>Materiaal</h2><div class="chips">' + PRESETS.map(function (p, i) { return '<button class="chip" data-a="preset" data-v="' + i + '">' + p[0] + '</button>'; }).join('') + '</div>' +
@@ -828,6 +836,7 @@ function act(a, b, ev) {
     case 'deloadstart': S.deload = { from: Date.now(), until: Date.now() + 7 * DAY }; save(); render(); toast('Deload-week gestart: minder sets, 10% lichter'); break;
     case 'deloadstop': S.deload = null; save(); render(); break;
     case 'dismiss': S.snooze = S.snooze || {}; S.snooze[v] = Date.now() + 7 * DAY; save(); render(); break;
+    case 'sex': S.profile.sex = v; save(); render(); break;
     case 'schema': loadSchema(); break;
     case 'own': startActive({ name: 'Eigen training', items: [] }); act('addex', b); break;
     case 'rtnew': rb = { id: uid(), name: '', items: [], g: [], t: [], isNew: true }; rbSheet(); break;
@@ -936,6 +945,8 @@ document.addEventListener('click', function (ev) {
 document.addEventListener('change', function (ev) {
   var t = ev.target;
   if (t.dataset.a === 'eq') { var q = t.dataset.v, P = S.profile; P.equip = P.equip.filter(function (x) { return x !== q; }); if (t.checked) P.equip.push(q); save(); return; }
+  if (t.id === 'page') { S.profile.age = num(t.value); save(); toast('Opgeslagen'); return; }
+  if (t.id === 'phgt') { S.profile.height = num(t.value); save(); toast('Opgeslagen'); return; }
   if (t.id === 'pkg') { var kg = num(t.value); if (kg > 20 && kg < 400) { S.profile.kg = kg; S.body.push({ t: Date.now(), kg: kg }); save(); toast('Opgeslagen'); } return; }
   if (t.id === 'progEx') { progEx = t.value; render(); return; }
   if (t.id === 'pall') { pickState.all = t.checked; drawPick(); return; }
@@ -973,7 +984,7 @@ if ('serviceWorker' in navigator) {
 }
 document.title = 'Setje';
 $('title').innerHTML = 'Setje <small style="font-size:12px;font-weight:600;opacity:.7;margin-left:6px">v' + VER + '</small>';
-window.__setje = { patGen: patGen, S: function () { return S; }, importCSV: importCSV, generate: generate, recovery: recovery, strengthScores: strengthScores, render: render, suggest: suggest };
+window.__setje = { patGen: patGen, strengthScores: strengthScores, S: function () { return S; }, importCSV: importCSV, generate: generate, recovery: recovery, strengthScores: strengthScores, render: render, suggest: suggest };
 render();
 if (S.active) openWk();
 else if (!S.setup && !S.wk.length) setupSheet();
