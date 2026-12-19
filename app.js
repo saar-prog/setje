@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VER = '1.6.0'; var BARKG = 8, BARFROM = Date.parse('2025-12-01T00:00:00Z'), KEY = 'setje.v1';
+var VER = '1.6.1'; var BARKG = 8, BARFROM = Date.parse('2025-12-01T00:00:00Z'), KEY = 'setje.v1';
 var MUS = { ch: 'Borst', ba: 'Rug', sh: 'Schouders', bi: 'Biceps', tr: 'Triceps', qu: 'Quadriceps', ha: 'Hamstrings', gl: 'Billen', ca: 'Kuiten', ab: 'Buik', lb: 'Onderrug' };
 var MORD = ['ch', 'ba', 'sh', 'bi', 'tr', 'ab', 'lb', 'qu', 'ha', 'gl', 'ca'];
 var EQ = { lg: 'Lichaamsgewicht', db: 'Dumbbells', bb: 'Barbell', bk: 'Bank (verstelbaar)', kb: 'Kettlebell', bd: 'Weerstandsbanden', pu: 'Optrekstang', ca: 'Pulleys en lat pulldown', sm: 'Smith machine', ri: 'Turnringen', lm: 'Beenextension en liggende beencurl', ma: 'Andere machines (sportschool)' };
@@ -755,7 +755,7 @@ function renderWk() {
         (e.k === 's' ? '<span></span>' : '<input class="inp" inputmode="decimal" data-i="' + i + '" data-j="' + j + '" data-f="w" value="' + (s.w === '' || s.w == null ? '' : fmtW(s.w)) + '" aria-label="Gewicht">') +
         '<input class="inp" inputmode="numeric" data-i="' + i + '" data-j="' + j + '" data-f="r" value="' + (s.r || '') + '" aria-label="Herhalingen"><button class="ck' + (s.done ? ' on' : '') + '" data-a="chk" data-i="' + i + '" data-j="' + j + '" aria-label="Klaar">✓</button></div>';
     });
-    h += '<div class="row" style="margin-top:6px"><button class="btn alt sm grow" data-a="addset" data-i="' + i + '">+ Set</button>' + (it.sets.length > 1 ? '<button class="btn alt sm grow" data-a="delset" data-i="' + i + '">− Set</button>' : '') + '</div>' + (i > 0 && !(it.g && it.g === A.items[i - 1].g) ? '<button class="btn alt sm full" style="margin-top:6px" data-a="link" data-i="' + i + '">⚡ Superset met vorige</button>' : '') + '</div>';
+    h += '<div class="row" style="margin-top:6px"><button class="btn alt sm grow" data-a="addset" data-i="' + i + '">+ Set</button>' + (e.k === 'w' ? '<button class="btn alt sm grow" data-a="addwu" data-i="' + i + '">🔥 +W</button>' + (it.sets.some(function (q) { return q.u; }) ? '<button class="btn alt sm" data-a="delwu" data-i="' + i + '" aria-label="Warming-up set weg">−W</button>' : '') : '') + (it.sets.length > 1 ? '<button class="btn alt sm grow" data-a="delset" data-i="' + i + '">− Set</button>' : '') + '</div>' + (i > 0 && !(it.g && it.g === A.items[i - 1].g) ? '<button class="btn alt sm full" style="margin-top:6px" data-a="link" data-i="' + i + '">⚡ Superset met vorige</button>' : '') + '</div>';
     if (last) h += '</div>';
   });
   h += '<button class="btn alt full" data-a="addex">+ Oefening toevoegen</button><div style="height:110px"></div></div><div class="rest" id="rest" hidden></div>';
@@ -875,6 +875,12 @@ function act(a, b, ev) {
     case 'dismiss': S.snooze = S.snooze || {}; S.snooze[v] = Date.now() + 7 * DAY; save(); render(); break;
     case 'sdet': var m9 = b.dataset.m, d9 = SDET[m9] || [], kg9 = bodyKg(), ref9 = refFor(m9) * kg9;
       openSheet('<h2>' + MUS[m9] + '</h2><div class="muted">Score = gemiddelde van je 3 beste oefeningen (geschatte 1RM, laatste 4 maanden) tegenover ' + fmt(ref9) + ' kg (= 100 bij ' + fmt(kg9, 1) + ' kg lichaamsgewicht).</div>' + d9.map(function (o, ix) { var e9 = getEx(o.x); return '<div class="li' + (ix > 2 ? ' wu' : '') + '"><div><b>' + esc(e9.nl) + '</b><div class="muted">beste set ' + (o.w ? fmtW(o.w) + ' kg × ' : '') + o.r + (e9.t === 'i' ? ' · isolatie telt 55%' : '') + (e9.eq.indexOf('db') > -1 ? ' · per hand, x2 x0,85' : '') + '</div></div><div style="text-align:right"><b>' + Math.round(o.v / kg9 / refFor(m9) * 100) + '</b><div class="muted">1RM ' + fmt(o.v) + '</div></div></div>'; }).join('') + '<div class="muted" style="margin-top:8px">Grijs telt niet mee. Klopt een oefening niet (verkeerde spier of gewicht)? Pas de spiergroepen aan via ⋯ in een training.</div>'); break;
+    case 'addwu': case 'delwu':
+      i = +b.dataset.i; var itw = A.items[i], wk0 = itw.sets.filter(function (q) { return !q.u; })[0], nw = itw.sets.filter(function (q) { return q.u; }).length;
+      if (a === 'addwu') { if (!wk0 || !(num(wk0.w) > 0)) { toast('Vul eerst je werkgewicht in'); break; } if (nw >= 3) { toast('Max. 3 opbouwsets'); break; } nw++; } else nw = Math.max(0, nw - 1);
+      var LAD = { 1: [[0.6, 5]], 2: [[0.5, 6], [0.75, 3]], 3: [[0.4, 8], [0.6, 5], [0.8, 3]] }, wbase = num(wk0 && wk0.w), keepDone = itw.sets.filter(function (q) { return q.u && q.done; }).length;
+      var work = itw.sets.filter(function (q) { return !q.u; }), ramp = nw ? LAD[nw].map(function (r) { return { w: r05(wbase * r[0]), r: r[1], u: 1, done: false }; }) : [];
+      itw.sets = ramp.concat(work); save(); renderWk(); break;
     case 'wutog': A.wuOpen = !(A.wuOpen === undefined ? !A.items.some(function (it) { return it.sets.some(function (s) { return s.done; }); }) : A.wuOpen); save(); renderWk(); break;
     case 'sex': S.profile.sex = v; save(); render(); break;
     case 'schema': loadSchema(); break;
