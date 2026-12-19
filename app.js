@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VER = '1.5.1'; var BARKG = 8, BARFROM = Date.parse('2025-12-01T00:00:00Z'), KEY = 'setje.v1';
+var VER = '1.5.2'; var BARKG = 8, BARFROM = Date.parse('2025-12-01T00:00:00Z'), KEY = 'setje.v1';
 var MUS = { ch: 'Borst', ba: 'Rug', sh: 'Schouders', bi: 'Biceps', tr: 'Triceps', qu: 'Quadriceps', ha: 'Hamstrings', gl: 'Billen', ca: 'Kuiten', ab: 'Buik', lb: 'Onderrug' };
 var MORD = ['ch', 'ba', 'sh', 'bi', 'tr', 'ab', 'lb', 'qu', 'ha', 'gl', 'ca'];
 var EQ = { lg: 'Lichaamsgewicht', db: 'Dumbbells', bb: 'Barbell', bk: 'Bank (verstelbaar)', kb: 'Kettlebell', bd: 'Weerstandsbanden', pu: 'Optrekstang', ca: 'Pulleys en lat pulldown', sm: 'Smith machine', ri: 'Turnringen', lm: 'Beenextension en liggende beencurl', ma: 'Andere machines (sportschool)' };
@@ -324,7 +324,8 @@ var REF = { ch: 1.25, ba: 1.25, sh: 0.8, bi: 0.7, tr: 0.75, qu: 1.9, ha: 1.9, gl
 function refFor(m) { var P = S.profile, f = P.sex === 'm' ? 1.4 : 1, a = +P.age || 0; if (a > 40) f *= Math.max(0.6, 1 - (a - 40) * 0.01); return REF[m] * f; }
 var LEVELS = [[20, 'Beginner'], [40, 'Basis'], [60, 'Gemiddeld'], [80, 'Gevorderd'], [999, 'Sterk']];
 function levelName(sc) { for (var i = 0; i < LEVELS.length; i++) if (sc < LEVELS[i][0]) return LEVELS[i][1]; return 'Sterk'; }
-function strengthScores(asOf) {
+var SDET = {};
+function strengthScores(asOf, det) {
   var kg = bodyKg(), out = {}; if (!kg) return null;
   var from = asOf - 120 * DAY, per = {};
   nowSorted().forEach(function (w) {
@@ -334,14 +335,16 @@ function strengthScores(asOf) {
       workSets(it).forEach(function (s) {
         var wt = s.w; if (e.k === 'b') wt = kg * 0.65 + s.w; else if (e.k === 'a') wt = Math.max(0, kg * 0.9 - s.w); else if (e.eq.indexOf('db') > -1 || e.eq.indexOf('kb') > -1) wt = s.w * 2 * 0.85;
         var v = e1rm(wt, s.r) * (e.t === 'c' ? 1 : 0.55);
-        e.p.forEach(function (m) { per[m] = per[m] || {}; if (!(per[m][it.x] > v)) per[m][it.x] = v; });
+        e.p.forEach(function (m) { per[m] = per[m] || {}; if (!(per[m][it.x] && per[m][it.x].v > v)) per[m][it.x] = { v: v, w: s.w, r: s.r, wt: wt }; });
       });
     });
   });
   var any = false;
   MORD.forEach(function (m) {
     if (!per[m]) return;
-    var vs = Object.keys(per[m]).map(function (x) { return per[m][x]; }).sort(function (a, b) { return b - a; }).slice(0, 3);
+    var all = Object.keys(per[m]).map(function (x) { return { x: x, v: per[m][x].v, w: per[m][x].w, r: per[m][x].r }; }).sort(function (a, b) { return b.v - a.v; });
+    if (det) det[m] = all.slice(0, 6);
+    var vs = all.slice(0, 3).map(function (o) { return o.v; });
     var avg = vs.reduce(function (a, b) { return a + b; }, 0) / vs.length; any = true;
     out[m] = Math.min(100, Math.round(avg / kg / refFor(m) * 100));
   });
@@ -570,7 +573,7 @@ function vProg() {
   var W = nowSorted(), h = '', now = Date.now();
   if (!W.length) return '<div class="card"><h2>Voortgang</h2><div class="muted">Zodra je trainingen hebt gelogd of geïmporteerd, zie je hier je progressie.</div></div>';
   /* krachtniveau */
-  var sc = strengthScores(now), prev = strengthScores(now - 90 * DAY);
+  SDET = {}; var sc = strengthScores(now, SDET), prev = strengthScores(now - 90 * DAY);
   h += '<div class="card"><h2>Krachtniveau per spiergroep</h2>';
   if (!sc) h += '<div class="muted">Vul je lichaamsgewicht in onder Meer, dan reken ik je krachtniveau uit.</div>';
   else {
@@ -580,7 +583,7 @@ function vProg() {
     MORD.slice().sort(function (a, b) { return (sc[b] || 0) - (sc[a] || 0); }).forEach(function (m) {
       if (sc[m] == null) return;
       var d = prev && prev[m] != null ? sc[m] - prev[m] : null;
-      h += '<div class="nut"><span>' + MUS[m] + '</span><div class="bar"><i style="width:' + Math.min(100, sc[m]) + '%"></i></div><span>' + sc[m] + (d ? ' <small class="' + (d > 0 ? 'up' : 'dn') + '">' + (d > 0 ? '+' : '') + d + '</small>' : '') + '</span></div>';
+      h += '<button class="nut nutb" data-a="sdet" data-m="' + m + '"><span>' + MUS[m] + '</span><div class="bar"><i style="width:' + Math.min(100, sc[m]) + '%"></i></div><span>' + sc[m] + (d ? ' <small class="' + (d > 0 ? 'up' : 'dn') + '">' + (d > 0 ? '+' : '') + d + '</small>' : '') + '</span></button>';
     });
     h += '<div class="muted" style="margin-top:8px">Gemiddelde van je 3 beste oefeningen per spier (4 maanden), tegenover lichaamsgewicht' + (S.profile.age && S.profile.sex ? '' : '. Vul leeftijd en geslacht in onder Meer') + '. 60 = gevorderd, 100 = topniveau.</div>';
   }
@@ -836,6 +839,8 @@ function act(a, b, ev) {
     case 'deloadstart': S.deload = { from: Date.now(), until: Date.now() + 7 * DAY }; save(); render(); toast('Deload-week gestart: minder sets, 10% lichter'); break;
     case 'deloadstop': S.deload = null; save(); render(); break;
     case 'dismiss': S.snooze = S.snooze || {}; S.snooze[v] = Date.now() + 7 * DAY; save(); render(); break;
+    case 'sdet': var m9 = b.dataset.m, d9 = SDET[m9] || [], kg9 = bodyKg(), ref9 = refFor(m9) * kg9;
+      openSheet('<h2>' + MUS[m9] + '</h2><div class="muted">Score = gemiddelde van je 3 beste oefeningen (geschatte 1RM, laatste 4 maanden) tegenover ' + fmt(ref9) + ' kg (= 100 bij ' + fmt(kg9, 1) + ' kg lichaamsgewicht).</div>' + d9.map(function (o, ix) { var e9 = getEx(o.x); return '<div class="li' + (ix > 2 ? ' wu' : '') + '"><div><b>' + esc(e9.nl) + '</b><div class="muted">beste set ' + (o.w ? fmtW(o.w) + ' kg × ' : '') + o.r + (e9.t === 'i' ? ' · isolatie telt 55%' : '') + (e9.eq.indexOf('db') > -1 ? ' · per hand, x2 x0,85' : '') + '</div></div><div style="text-align:right"><b>' + Math.round(o.v / kg9 / refFor(m9) * 100) + '</b><div class="muted">1RM ' + fmt(o.v) + '</div></div></div>'; }).join('') + '<div class="muted" style="margin-top:8px">Grijs telt niet mee. Klopt een oefening niet (verkeerde spier of gewicht)? Pas de spiergroepen aan via ⋯ in een training.</div>'); break;
     case 'sex': S.profile.sex = v; save(); render(); break;
     case 'schema': loadSchema(); break;
     case 'own': startActive({ name: 'Eigen training', items: [] }); act('addex', b); break;
