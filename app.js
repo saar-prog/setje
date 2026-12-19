@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VER = '1.0.0', KEY = 'setje.v1';
+var VER = '1.1.0', KEY = 'setje.v1';
 var MUS = { ch: 'Borst', ba: 'Rug', sh: 'Schouders', bi: 'Biceps', tr: 'Triceps', qu: 'Quadriceps', ha: 'Hamstrings', gl: 'Billen', ca: 'Kuiten', ab: 'Buik', lb: 'Onderrug' };
 var MORD = ['ch', 'ba', 'sh', 'bi', 'tr', 'ab', 'lb', 'qu', 'ha', 'gl', 'ca'];
 var EQ = { lg: 'Lichaamsgewicht', db: 'Dumbbells', bb: 'Barbell en rek', bk: 'Bank', kb: 'Kettlebell', bd: 'Weerstandsbanden', pu: 'Optrekstang', ca: 'Kabelmachine', ma: 'Machines (ook Smith)' };
@@ -46,7 +46,7 @@ function getEx(id) { return EX[id] || { id: id, en: id, nl: id, p: [], s: [], eq
 
 /* ---------- opslag ---------- */
 var S;
-function blank() { return { v: 1, profile: { kg: 0, goal: 'af', exp: 'mid', equip: EQALL.slice(), min: 45 }, wk: [], active: null, fav: {}, hide: {}, custom: [], body: [], setup: false }; }
+function blank() { return { v: 1, profile: { kg: 0, goal: 'af', exp: 'mid', equip: EQALL.slice(), min: 45, week: 3 }, wk: [], active: null, fav: {}, hide: {}, custom: [], body: [], setup: false, routines: [] }; }
 function load() {
   try { S = JSON.parse(localStorage.getItem(KEY)) || blank(); } catch (e) { S = blank(); }
   var b = blank(); Object.keys(b).forEach(function (k) { if (S[k] === undefined) S[k] = b[k]; });
@@ -325,6 +325,59 @@ function barChart(vals, labels, cls) {
   return s + '</div>';
 }
 
+
+/* ---------- visueel: lichaamsfiguur, ringen, weekstrook ---------- */
+var BASE = '<circle cx="50" cy="14" r="9"/><rect x="45" y="21" width="10" height="12" rx="4"/><rect x="31" y="33" width="38" height="60" rx="12"/><ellipse cx="22" cy="62" rx="7" ry="15"/><ellipse cx="78" cy="62" rx="7" ry="15"/><ellipse cx="17" cy="92" rx="5" ry="15"/><ellipse cx="83" cy="92" rx="5" ry="15"/><rect x="35" y="90" width="30" height="18" rx="9"/><ellipse cx="41" cy="130" rx="11" ry="28"/><ellipse cx="59" cy="130" rx="11" ry="28"/><ellipse cx="40" cy="171" rx="7.5" ry="20"/><ellipse cx="60" cy="171" rx="7.5" ry="20"/>';
+var SHAPES = {
+  f: { sh: '<ellipse cx="29" cy="42" rx="9" ry="8"/><ellipse cx="71" cy="42" rx="9" ry="8"/>', ch: '<rect x="35" y="40" width="14" height="16" rx="6"/><rect x="51" y="40" width="14" height="16" rx="6"/>', bi: '<ellipse cx="22" cy="62" rx="5" ry="12"/><ellipse cx="78" cy="62" rx="5" ry="12"/>', ab: '<rect x="41" y="58" width="18" height="30" rx="8"/>', qu: '<ellipse cx="41" cy="128" rx="8" ry="24"/><ellipse cx="59" cy="128" rx="8" ry="24"/>', ca: '<ellipse cx="40" cy="170" rx="5" ry="16"/><ellipse cx="60" cy="170" rx="5" ry="16"/>' },
+  b: { sh: '<ellipse cx="29" cy="42" rx="9" ry="8"/><ellipse cx="71" cy="42" rx="9" ry="8"/>', ba: '<rect x="35" y="38" width="30" height="32" rx="12"/>', tr: '<ellipse cx="22" cy="62" rx="5" ry="12"/><ellipse cx="78" cy="62" rx="5" ry="12"/>', lb: '<rect x="41" y="72" width="18" height="17" rx="7"/>', gl: '<ellipse cx="42" cy="101" rx="9" ry="8"/><ellipse cx="58" cy="101" rx="9" ry="8"/>', ha: '<ellipse cx="41" cy="132" rx="8" ry="22"/><ellipse cx="59" cy="132" rx="8" ry="22"/>', ca: '<ellipse cx="40" cy="170" rx="5" ry="16"/><ellipse cx="60" cy="170" rx="5" ry="16"/>' }
+};
+function bodyG(view, col, dx) {
+  var g = '<g transform="translate(' + dx + ',0)"><g class="bbase">' + BASE + '</g>';
+  Object.keys(SHAPES[view]).forEach(function (m) { g += '<g fill="' + col(m) + '">' + SHAPES[view][m] + '</g>'; });
+  return g + '</g>';
+}
+function recColor(r) { return 'hsl(' + Math.round(Math.max(0, Math.min(1, r)) * 125) + ',65%,48%)'; }
+function figure(rec) {
+  var col = function (m) { return recColor(rec[m] ? rec[m].ready : 1); };
+  return '<svg viewBox="0 0 220 195" class="fig" role="img" aria-label="Herstel per spiergroep">' + bodyG('f', col, 0) + bodyG('b', col, 120) + '<text x="50" y="194" class="gt" text-anchor="middle">voorkant</text><text x="170" y="194" class="gt" text-anchor="middle">achterkant</text></svg>';
+}
+var UPPER = ['ch', 'sh', 'bi', 'tr', 'ba', 'ab', 'lb'];
+function thumb(x, big) {
+  var e = getEx(x), m0 = e.p[0], up = UPPER.indexOf(m0) > -1, back = ['ba', 'tr', 'lb', 'gl', 'ha'].indexOf(m0) > -1 ? 'b' : 'f';
+  var col = function (m) { return e.p.indexOf(m) > -1 ? 'var(--accent)' : e.s.indexOf(m) > -1 ? 'color-mix(in srgb,var(--accent) 40%,var(--base))' : 'var(--base2)'; };
+  var inner = '<g class="bbase">' + BASE + '</g>'; Object.keys(SHAPES[back]).forEach(function (m) { inner += '<g fill="' + col(m) + '">' + SHAPES[back][m] + '</g>'; });
+  return '<svg viewBox="' + (up ? '8 26 84 80' : '14 92 72 108') + '" class="thumb' + (big ? ' big' : '') + '" aria-hidden="true">' + inner + '</svg>';
+}
+function ring(val, target, label, color) {
+  var C = 2 * Math.PI * 24, f = Math.min(1, target ? val / target : 0);
+  return '<div class="ringw"><svg viewBox="0 0 60 60" class="ring"><circle cx="30" cy="30" r="24" class="rbg"/><circle cx="30" cy="30" r="24" class="rfg" style="stroke:' + color + ';stroke-dasharray:' + (C * f).toFixed(1) + ' ' + C.toFixed(1) + '"/><text x="30" y="35" text-anchor="middle" class="rt">' + fmt(val, val % 1 ? 1 : 0) + '</text></svg><b>' + label + '</b><span class="muted">van ' + target + '</span></div>';
+}
+function weekSets() {
+  var ws = weekStart(Date.now()), out = { push: 0, pull: 0, legs: 0, core: 0 }, grp = { ch: 'push', sh: 'push', tr: 'push', ba: 'pull', bi: 'pull', qu: 'legs', ha: 'legs', gl: 'legs', ca: 'legs', ab: 'core', lb: 'core' };
+  S.wk.forEach(function (w) { if (w.t0 < ws) return; (w.items || []).forEach(function (it) { var n = workSets(it).length, e = getEx(it.x); e.p.forEach(function (m) { if (grp[m]) out[grp[m]] += n / e.p.length; }); e.s.forEach(function (m) { if (grp[m]) out[grp[m]] += n * 0.25; }); }); });
+  return out;
+}
+function streakWeeks() {
+  var goal = S.profile.week || 3, base = weekStart(Date.now()), n = 0, i = 0, cnt = function (st) { return S.wk.filter(function (w) { return w.t0 >= st && w.t0 < st + 7 * DAY; }).length; };
+  if (cnt(base) >= goal) { n = 1; } i = 1;
+  while (cnt(base - i * 7 * DAY) >= goal) { n++; i++; }
+  return n;
+}
+function weekStrip() {
+  var ws = weekStart(Date.now()), today = new Date().setHours(0, 0, 0, 0), h = '<div class="wstrip">';
+  ['M', 'D', 'W', 'D', 'V', 'Z', 'Z'].forEach(function (l, i) {
+    var d0 = ws + i * DAY, n = S.wk.filter(function (w) { return w.t0 >= d0 && w.t0 < d0 + DAY; }).length;
+    h += '<div class="wd' + (d0 === today ? ' today' : '') + '"><span>' + l + '</span><i class="' + (n ? 'on' : '') + '">' + (n ? '✓' : new Date(d0).getDate()) + '</i></div>';
+  });
+  return h + '</div>';
+}
+function routineCard(r) {
+  var ms = {}; r.items.forEach(function (x) { getEx(x).p.forEach(function (m) { ms[m] = 1; }); });
+  var first = r.items[0];
+  return '<div class="rcard"><button class="rmain" data-a="rtstart" data-id="' + r.id + '">' + (first ? thumb(first, 1) : '') + '<b>' + esc(r.name) + '</b><span class="muted">' + r.items.length + ' oefeningen</span></button><button class="wbtn" data-a="rtedit" data-id="' + r.id + '" aria-label="Aanpassen">⋯</button></div>';
+}
+
 /* ---------- schermen ---------- */
 var tab = 'train', openLog = 30, progEx = '', restT = null, audio = null, wake = null;
 function render() {
@@ -335,18 +388,20 @@ function render() {
 }
 function mchips(arr) { return arr.map(function (m) { return MUS[m]; }).join(', '); }
 function vTrain() {
-  var rec = recovery(), h = '', P = S.profile;
-  if (S.active) h += '<div class="card hl"><h2>Training bezig</h2><div class="muted">' + esc(S.active.name) + ' · gestart ' + fmtDate(S.active.t0) + '</div><button class="btn acc full" style="margin-top:10px" data-a="resume">Verder met training</button></div>';
-  h += '<div class="card"><h2>Nieuwe training</h2><div class="muted">Doel: ' + esc(GOALS[P.goal][0]) + '. Materiaal: ' + (P.equip.length >= EQALL.length ? 'sportschool' : P.equip.length + ' soorten') + ' (aan te passen onder Meer).</div>' +
-    '<div class="chips" id="mins">' + [30, 45, 60, 75].map(function (m) { return '<button class="chip' + (P.min === m ? ' on' : '') + '" data-a="mins" data-v="' + m + '">' + m + ' min</button>'; }).join('') + '</div>' +
-    '<label class="lbl">Focus</label><select id="focus" class="inp">' + FOCUS.map(function (f) { return '<option value="' + f[0] + '"' + (focusSel === f[0] ? ' selected' : '') + '>' + f[1] + '</option>'; }).join('') + '</select>' +
-    '<button class="btn full" style="margin-top:12px" data-a="gen">Stel training voor</button></div>';
-  h += '<div class="card"><h2>Herstel</h2><div class="muted" style="margin-bottom:6px">Hoe uitgerust elke spiergroep is, op basis van je laatste trainingen.</div>';
-  MORD.slice().sort(function (a, b) { return rec[a].ready - rec[b].ready; }).forEach(function (m) {
-    var r = rec[m], pct = Math.round(r.ready * 100), st = r.ready >= 0.9 ? 'Klaar' : (r.hrsLeft < 24 ? 'Nog ' + Math.ceil(r.hrsLeft) + ' u' : 'Nog ' + Math.ceil(r.hrsLeft / 24) + ' d');
-    h += '<div class="nut"><span>' + MUS[m] + '</span><div class="bar' + (r.ready < 0.6 ? ' over' : r.ready < 0.9 ? ' warn' : '') + '"><i style="width:' + pct + '%"></i></div><span>' + st + '</span></div>';
-  });
-  h += '</div><button class="btn alt full" data-a="backdate">Eerdere training toevoegen</button>';
+  var rec = recovery(), h = '', P = S.profile, now = Date.now(), ws = weekStart(now), wcnt = S.wk.filter(function (w) { return w.t0 >= ws; }).length;
+  h += '<div class="stats"><div><b>' + S.wk.length + '</b><span>trainingen</span></div><div><b>' + wcnt + '<small>/' + (P.week || 3) + '</small></b><span>deze week</span></div><div><b>' + streakWeeks() + '</b><span>weken reeks</span></div></div>' + weekStrip();
+  if (S.active) h += '<div class="card hl"><div class="row sp"><div><b>Training bezig</b><div class="muted">' + esc(S.active.name) + '</div></div><button class="btn acc" data-a="resume">Verder</button></div></div>';
+  h += '<div class="card"><div class="chips" id="mins">' + [30, 45, 60, 75].map(function (m) { return '<button class="chip' + (P.min === m ? ' on' : '') + '" data-a="mins" data-v="' + m + '">' + m + ' min</button>'; }).join('') + '</div>' +
+    '<select id="focus" class="inp" aria-label="Focus">' + FOCUS.map(function (f) { return '<option value="' + f[0] + '"' + (focusSel === f[0] ? ' selected' : '') + '>' + f[1] + '</option>'; }).join('') + '</select>' +
+    '<div class="row" style="margin-top:12px"><button class="btn grow" data-a="gen">✨ Stel voor</button><button class="btn alt grow" data-a="own">✏️ Zelf kiezen</button></div></div>';
+  h += '<div class="sect"><h2>Mijn trainingen</h2><button class="btn alt sm" data-a="rtnew">+ Nieuw</button></div>';
+  h += S.routines.length ? '<div class="rlist">' + S.routines.map(routineCard).join('') + '</div>' : '<div class="muted" style="margin-bottom:14px">Stel een eigen training samen en bewaar hem hier.</div>';
+  var tired = MORD.filter(function (m) { return rec[m].ready < 0.9; });
+  h += '<div class="card"><h2>Herstel</h2>' + figure(rec) + '<div class="legend"><i style="background:' + recColor(0) + '"></i>moe<i style="background:' + recColor(0.5) + '"></i><i style="background:' + recColor(1) + '"></i>fris</div>' +
+    (tired.length ? '<div class="muted" style="text-align:center">Nog moe: ' + tired.sort(function (a, b) { return rec[a].ready - rec[b].ready; }).map(function (m) { return MUS[m] + ' (' + (rec[m].hrsLeft < 24 ? Math.ceil(rec[m].hrsLeft) + 'u' : Math.ceil(rec[m].hrsLeft / 24) + 'd') + ')'; }).join(', ') + '</div>' : '<div class="muted" style="text-align:center">Alles is uitgerust 💪</div>') + '</div>';
+  var wsets = weekSets();
+  h += '<div class="card"><h2>Sets deze week</h2><div class="rings">' + ring(wsets.push, 20, 'Duwen', '#ff6b4a') + ring(wsets.pull, 16, 'Trekken', '#7c7cff') + ring(wsets.legs, 22, 'Benen', '#2fbf9b') + ring(wsets.core, 8, 'Core', '#f4a300') + '</div></div>';
+  h += '<button class="btn alt full" data-a="backdate">+ Eerdere training toevoegen</button>';
   return h;
 }
 var focusSel = 'auto', pending = null;
@@ -354,7 +409,7 @@ function vLog() {
   var W = nowSorted(), h = '';
   if (!W.length) return '<div class="card"><h2>Logboek</h2><div class="muted">Nog geen trainingen. Start een training, of importeer je oude export onder Meer.</div></div>';
   W.slice(0, openLog).forEach(function (w) {
-    h += '<button class="card logc" data-a="wdetail" data-id="' + w.id + '"><div class="row sp"><b>' + esc(w.name || 'Training') + '</b><span class="muted">' + fmtDate(w.t0) + '</span></div><div class="muted">' + setsOf(w) + ' sets · ' + Math.round(((w.t1 || w.t0) - w.t0) / 60000) + ' min · ' + fmt(volumeOf(w)) + ' kg volume</div></button>';
+    h += '<button class="card logc row" data-a="wdetail" data-id="' + w.id + '">' + (w.items && w.items[0] ? thumb(w.items[0].x, 1) : '') + '<div class="grow"><b>' + esc(w.name || 'Training') + '</b><div class="muted">' + fmtDate(w.t0) + '</div></div><div class="logn"><b>' + setsOf(w) + '</b><span class="muted">sets</span></div><div class="logn"><b>' + Math.round(((w.t1 || w.t0) - w.t0) / 60000) + '</b><span class="muted">min</span></div></button>';
   });
   if (W.length > openLog) h += '<button class="btn alt full" data-a="morelog">Oudere trainingen tonen (' + (W.length - openLog) + ')</button>';
   return h;
@@ -375,7 +430,7 @@ function vProg() {
       var d = prev && prev[m] != null ? sc[m] - prev[m] : null;
       h += '<div class="nut"><span>' + MUS[m] + '</span><div class="bar"><i style="width:' + Math.min(100, sc[m]) + '%"></i></div><span>' + sc[m] + (d ? ' <small class="' + (d > 0 ? 'up' : 'dn') + '">' + (d > 0 ? '+' : '') + d + '</small>' : '') + '</span></div>';
     });
-    h += '<div class="muted" style="margin-top:8px">Eigen schatting: je beste geschatte 1RM van de afgelopen 4 maanden, afgezet tegen je lichaamsgewicht. 100 is gevorderd. Het is een richtlijn, geen keurmerk.</div>';
+    h += '<div class="muted" style="margin-top:8px">Schatting op basis van je beste sets (4 maanden) en lichaamsgewicht. 100 = gevorderd.</div>';
   }
   h += '</div>';
   /* wat je vooral doet */
@@ -420,12 +475,12 @@ function vMore() {
   var P = S.profile, h = '';
   h += '<div class="card"><h2>Jij</h2><label class="lbl">Lichaamsgewicht (kg)</label><input id="pkg" class="inp" inputmode="decimal" value="' + (bodyKg() || '') + '" data-a-change="pkg">' +
     '<label class="lbl">Doel</label>' + Object.keys(GOALS).map(function (g) { return '<button class="opt' + (P.goal === g ? ' on' : '') + '" data-a="goal" data-v="' + g + '"><b>' + GOALS[g][0] + '</b><span>' + GOALS[g][1] + '</span></button>'; }).join('') +
-    '<label class="lbl">Ervaring</label><div class="chips">' + [['nw', 'Beginner'], ['mid', 'Gemiddeld'], ['adv', 'Ervaren']].map(function (x) { return '<button class="chip' + (P.exp === x[0] ? ' on' : '') + '" data-a="exp" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div>';
+    '<label class="lbl">Trainingen per week</label><div class="chips">' + [2, 3, 4, 5, 6].map(function (n) { return '<button class="chip' + ((P.week || 3) === n ? ' on' : '') + '" data-a="week" data-v="' + n + '">' + n + '</button>'; }).join('') + '</div><label class="lbl">Ervaring</label><div class="chips">' + [['nw', 'Beginner'], ['mid', 'Gemiddeld'], ['adv', 'Ervaren']].map(function (x) { return '<button class="chip' + (P.exp === x[0] ? ' on' : '') + '" data-a="exp" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div>';
   h += '<div class="card"><h2>Materiaal</h2><div class="chips">' + PRESETS.map(function (p, i) { return '<button class="chip" data-a="preset" data-v="' + i + '">' + p[0] + '</button>'; }).join('') + '</div>' +
     EQALL.map(function (q) { return '<label class="chk"><input type="checkbox" data-a="eq" data-v="' + q + '"' + (P.equip.indexOf(q) > -1 || q === 'lg' ? ' checked' : '') + (q === 'lg' ? ' disabled' : '') + '> ' + EQ[q] + '</label>'; }).join('') + '</div>';
   var nfav = Object.keys(S.fav).length, nh = Object.keys(S.hide).length;
-  h += '<div class="card"><h2>Oefeningen</h2><div class="muted">★ favorieten komen vaker in je voorstel, verborgen oefeningen krijg je nooit voorgesteld. Je zet ze om in de training of via de lijst.</div><button class="btn alt full" style="margin-top:10px" data-a="manage">Favorieten en verborgen (' + nfav + ' / ' + nh + ')</button><button class="btn alt full" style="margin-top:8px" data-a="newex">Eigen oefening toevoegen</button></div>';
-  h += '<div class="card"><h2>Oude trainingen importeren</h2><div class="muted">Kies je exportbestand (.csv) uit je vorige trainingsapp, met kolommen Date, Exercise, Reps en Weight(kg). Het blijft op je telefoon. Opnieuw importeren veroorzaakt geen dubbele trainingen.</div><input type="file" id="impf" accept=".csv,text/csv,text/plain" hidden><button class="btn full" style="margin-top:10px" data-a="import">Kies bestand</button></div>';
+  h += '<div class="card"><h2>Oefeningen</h2><div class="muted">★ komt vaker voor in je voorstel.</div><button class="btn alt full" style="margin-top:10px" data-a="manage">Favorieten en verborgen (' + nfav + ' / ' + nh + ')</button><button class="btn alt full" style="margin-top:8px" data-a="newex">Eigen oefening toevoegen</button></div>';
+  h += '<div class="card"><h2>Oude trainingen importeren</h2><div class="muted">Kies een .csv-export (kolommen Date, Exercise, Reps, Weight(kg)). Dubbel importeren kan geen kwaad.</div><input type="file" id="impf" accept=".csv,text/csv,text/plain" hidden><button class="btn full" style="margin-top:10px" data-a="import">Kies bestand</button></div>';
   h += '<div class="card"><h2>Back-up</h2><div class="muted">Alles staat alleen op dit toestel. Maak af en toe een back-up.</div><div class="row" style="margin-top:10px"><button class="btn alt grow" data-a="export">Back-up maken</button><button class="btn alt grow" data-a="restore">Terugzetten</button></div><input type="file" id="resf" accept=".json,application/json" hidden></div>';
   h += '<div class="card"><h2>App bijwerken</h2><div class="muted">Versie ' + VER + '. Mis je een nieuwe functie? Tik hieronder. Je gegevens blijven bewaard.</div><button class="btn alt full" style="margin-top:10px" data-a="refresh">Nu bijwerken</button></div>';
   h += '<div class="card"><h2>Over Setje</h2><div class="muted">Setje is een eigen app, niet gemaakt door of verbonden met andere trainingsapps. Geen account, geen advertenties, geen tracking; niets verlaat je telefoon. Krachtniveau en hersteltijd zijn schattingen en geen medisch advies. Stop bij pijn.</div></div>';
@@ -491,8 +546,8 @@ function renderWk() {
   var h = '<div class="wk-top"><button class="wbtn" data-a="wmenu" aria-label="Menu">⋯</button><div class="grow"><b>' + esc(A.name) + '</b><div class="muted" id="wel"></div></div><button class="btn acc sm" data-a="wfinish">Afronden</button></div><div class="wk-body">';
   A.items.forEach(function (it, i) {
     var e = getEx(it.x), P = plan(e), unit = e.k === 's' ? 'sec' : (e.k === 'b' ? '+kg' : 'kg') + (e.eq.indexOf('db') > -1 && e.k === 'w' ? '/hand' : '');
-    h += '<div class="card ex"><div class="row sp"><div><b>' + esc(e.nl) + '</b><div class="muted">' + mchips(e.p) + ' · ' + P.sets + ' × ' + P.lo + (P.hi > P.lo ? '–' + P.hi : '') + (e.k === 's' ? ' sec' : '') + '</div></div><div class="row"><button class="wbtn' + (S.fav[it.x] ? ' on' : '') + '" data-a="fav" data-x="' + it.x + '" aria-label="Favoriet">★</button><button class="wbtn" data-a="exmenu" data-i="' + i + '" aria-label="Meer">⋯</button></div></div>';
-    h += '<div class="muted hint">' + esc(suggestNote(it.x)) + '</div><div class="sr hd"><span>Set</span><span>Vorige</span><span>' + unit + '</span><span>' + (e.k === 's' ? 'sec' : 'reps') + '</span><span></span></div>';
+    h += '<div class="card ex"><div class="row sp"><div class="row">' + thumb(it.x, 1) + '<div><b>' + esc(e.nl) + '</b><div class="muted">' + P.sets + ' × ' + P.lo + (P.hi > P.lo ? '–' + P.hi : '') + (e.k === 's' ? ' sec' : '') + '</div></div></div><div class="row"><button class="wbtn' + (S.fav[it.x] ? ' on' : '') + '" data-a="fav" data-x="' + it.x + '" aria-label="Favoriet">★</button><button class="wbtn" data-a="exmenu" data-i="' + i + '" aria-label="Meer">⋯</button></div></div>';
+    h += (hist(it.x).length ? '' : '<div class="muted hint">' + esc(suggestNote(it.x)) + '</div>') + '<div class="sr hd"><span>Set</span><span>Vorige</span><span>' + unit + '</span><span>' + (e.k === 's' ? 'sec' : 'reps') + '</span><span></span></div>';
     it.sets.forEach(function (s, j) {
       h += '<div class="sr' + (s.done ? ' done' : '') + (s.u ? ' wu' : '') + '"><span>' + (s.u ? 'W' : (j + 1)) + '</span><span class="muted">' + esc(prevSetText(it.x, j)) + '</span>' +
         (e.k === 's' ? '<span></span>' : '<input class="inp" inputmode="decimal" data-i="' + i + '" data-j="' + j + '" data-f="w" value="' + (s.w === '' || s.w == null ? '' : fmtW(s.w)) + '" aria-label="Gewicht">') +
@@ -541,7 +596,7 @@ function previewSheet() {
   var h = '<h2>' + esc(g.name) + '</h2>' + (g.note ? '<div class="muted">' + esc(g.note) + '</div>' : '') + '<div class="muted">' + g.items.length + ' oefeningen · ca. ' + (S.profile.min) + ' min</div>';
   g.items.forEach(function (it) {
     var e = getEx(it.x), s = it.sets[0], P = plan(e);
-    h += '<div class="li"><div><b>' + esc(e.nl) + '</b><div class="muted">' + mchips(e.p) + '</div></div><div class="muted" style="text-align:right">' + it.sets.length + ' × ' + (s.r || P.lo) + (e.k === 's' ? ' sec' : '') + (s.w ? '<br>' + fmtW(s.w) + ' kg' : '') + '</div></div>';
+    h += '<div class="li"><div class="row">' + thumb(it.x, 1) + '<div><b>' + esc(e.nl) + '</b><div class="muted">' + mchips(e.p) + '</div></div></div><div class="muted" style="text-align:right">' + it.sets.length + ' × ' + (s.r || P.lo) + (e.k === 's' ? ' sec' : '') + (s.w ? '<br>' + fmtW(s.w) + ' kg' : '') + '</div></div>';
   });
   h += '<div class="row" style="margin-top:12px"><button class="btn alt grow" data-a="regen">Andere mix</button><button class="btn grow" data-a="gostart">Start</button></div>';
   openSheet(h);
@@ -554,10 +609,39 @@ function setupSheet() {
     '<div class="muted" style="margin-top:10px">Heb je al een trainingsexport uit een andere app? Importeer die na dit scherm onder Meer, dan kent Setje meteen je gewichten en favorieten.</div><button class="btn full" style="margin-top:12px" data-a="ssave">Klaar</button>');
 }
 
+
+var rb = null;
+function rbSheet() {
+  var h = '<h2>' + (rb.isNew ? 'Nieuwe training' : 'Training aanpassen') + '</h2><input id="rbn" class="inp" placeholder="Naam, bijv. Dag A" value="' + esc(rb.name) + '">';
+  rb.items.forEach(function (x, i) {
+    h += '<div class="li"><div class="row">' + thumb(x, 1) + '<b>' + esc(getEx(x).nl) + '</b></div><div class="row"><button class="wbtn" data-a="rbup" data-i="' + i + '" aria-label="Omhoog">↑</button><button class="wbtn" data-a="rbrm" data-i="' + i + '" aria-label="Weghalen">✕</button></div></div>';
+  });
+  h += '<button class="btn alt full" style="margin-top:10px" data-a="rbadd">+ Oefening</button><div class="row" style="margin-top:12px">' + (rb.isNew ? '' : '<button class="btn bad grow" data-a="rbdel">Verwijderen</button>') + '<button class="btn grow" data-a="rbsave">Opslaan</button></div>';
+  openSheet(h);
+}
+function startRoutine(r) {
+  if (S.active && !confirm('Je hebt al een training bezig. Die vervangen?')) return;
+  startActive({ name: r.name, items: r.items.map(function (x) { return { x: x, sets: suggest(x, plan(getEx(x)).sets) }; }) });
+}
+
 /* ---------- acties ---------- */
 function act(a, b, ev) {
   var D, i, j, A = S.active, v = b.dataset.v;
   switch (a) {
+    case 'own': startActive({ name: 'Eigen training', items: [] }); act('addex', b); break;
+    case 'rtnew': rb = { id: uid(), name: '', items: [], isNew: true }; rbSheet(); break;
+    case 'rtedit': var r1 = S.routines.filter(function (r) { return r.id === b.dataset.id; })[0]; if (r1) { rb = { id: r1.id, name: r1.name, items: r1.items.slice() }; rbSheet(); } break;
+    case 'rtstart': var r2 = S.routines.filter(function (r) { return r.id === b.dataset.id; })[0]; if (r2) startRoutine(r2); break;
+    case 'rbup': i = +b.dataset.i; if (i > 0) { rb.name = $('rbn').value; var t1 = rb.items[i - 1]; rb.items[i - 1] = rb.items[i]; rb.items[i] = t1; rbSheet(); } break;
+    case 'rbrm': rb.name = $('rbn').value; rb.items.splice(+b.dataset.i, 1); rbSheet(); break;
+    case 'rbadd': rb.name = $('rbn').value; pickSheet(function (id) { rb.items.push(id); rbSheet(); }); break;
+    case 'rbdel': if (confirm('Deze training verwijderen?')) { S.routines = S.routines.filter(function (r) { return r.id !== rb.id; }); save(); closeSheet(); render(); } break;
+    case 'rbsave':
+      var nm2 = $('rbn').value.trim() || 'Mijn training'; if (!rb.items.length) { toast('Voeg minstens één oefening toe'); break; }
+      var ex1 = S.routines.filter(function (r) { return r.id === rb.id; })[0]; if (ex1) { ex1.name = nm2; ex1.items = rb.items; } else S.routines.push({ id: rb.id, name: nm2, items: rb.items });
+      save(); closeSheet(); render(); break;
+    case 'wasroutine': rb = { id: uid(), name: A.name === 'Eigen training' ? '' : A.name, items: A.items.map(function (it) { return it.x; }), isNew: true }; rbSheet(); break;
+    case 'week': S.profile.week = +v; save(); render(); break;
     case 'closesheet': closeSheet(); if (A && $('wk').hidden === false) renderWk(); break;
     case 'mins': S.profile.min = +v; save(); render(); break;
     case 'gen': focusSel = $('focus').value; var g = generate(S.profile.min, focusSel, ++genSeed); if (!g) { toast('Geen passende oefeningen. Controleer je materiaal onder Meer.'); break; } pending = g; previewSheet(); break;
@@ -592,7 +676,7 @@ function act(a, b, ev) {
       var w0 = S.wk.filter(function (w) { return w.id === b.dataset.id; })[0]; if (!w0) break; closeSheet();
       if (S.active && !confirm('Je hebt al een training bezig. Die vervangen?')) break;
       startActive({ name: w0.name, items: w0.items.map(function (it) { var p = plan(getEx(it.x)); return { x: it.x, sets: suggest(it.x, Math.max(2, workSets(it).length || p.sets)) }; }) }); break;
-    case 'wmenu': openSheet('<h2>Training</h2><button class="btn full" data-a="wfinish">Afronden</button><button class="btn alt full" style="margin-top:8px" data-a="wclose">Even sluiten (training blijft bewaard)</button><button class="btn bad full" style="margin-top:8px" data-a="wdiscard">Weggooien</button>'); break;
+    case 'wmenu': openSheet('<h2>Training</h2><button class="btn full" data-a="wfinish">Afronden</button><button class="btn alt full" style="margin-top:8px" data-a="wasroutine">Bewaar als eigen training</button><button class="btn alt full" style="margin-top:8px" data-a="wclose">Even sluiten (training blijft bewaard)</button><button class="btn bad full" style="margin-top:8px" data-a="wdiscard">Weggooien</button>'); break;
     case 'wclose': closeSheet(); closeWk(); break;
     case 'wdiscard': if (confirm('Deze training weggooien? Dit kan niet ongedaan worden.')) { S.active = null; S.rest = null; save(); closeSheet(); closeWk(); } break;
     case 'wfinish': finishSheet(); break;
