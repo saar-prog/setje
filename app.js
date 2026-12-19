@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VER = '1.4.0'; var BARKG = 8, BARFROM = Date.parse('2025-12-01T00:00:00Z'), KEY = 'setje.v1';
+var VER = '1.5.0'; var BARKG = 8, BARFROM = Date.parse('2025-12-01T00:00:00Z'), KEY = 'setje.v1';
 var MUS = { ch: 'Borst', ba: 'Rug', sh: 'Schouders', bi: 'Biceps', tr: 'Triceps', qu: 'Quadriceps', ha: 'Hamstrings', gl: 'Billen', ca: 'Kuiten', ab: 'Buik', lb: 'Onderrug' };
 var MORD = ['ch', 'ba', 'sh', 'bi', 'tr', 'ab', 'lb', 'qu', 'ha', 'gl', 'ca'];
 var EQ = { lg: 'Lichaamsgewicht', db: 'Dumbbells', bb: 'Barbell', bk: 'Bank (verstelbaar)', kb: 'Kettlebell', bd: 'Weerstandsbanden', pu: 'Optrekstang', ca: 'Pulleys en lat pulldown', sm: 'Smith machine', ri: 'Turnringen', lm: 'Beenextension en liggende beencurl', ma: 'Andere machines (sportschool)' };
@@ -8,7 +8,7 @@ var EQALL = ['lg', 'db', 'bb', 'bk', 'kb', 'bd', 'pu', 'ca', 'sm', 'ri', 'lm', '
 var EQHOME = ['lg', 'db', 'bk', 'bd', 'pu', 'ca', 'sm', 'ri', 'lm'];
 var PRESETS = [['Thuisgym (schuur)', EQHOME], ['Sportschool', EQALL], ['Thuis: dumbbells + bank', ['lg', 'db', 'bk']], ['Thuis: alleen lichaamsgewicht', ['lg']]];
 var GOALS = { af: ['Afvallen, spieren behouden', 'Gemiddeld zware sets, korte rust'], sp: ['Spieropbouw', 'Wat meer gewicht, iets langere rust'], kr: ['Kracht', 'Zware sets, lange rust'] };
-var FOCUS = [['auto', 'Automatisch (aanbevolen)', null], ['upper', 'Bovenlichaam', ['ch', 'ba', 'sh', 'bi', 'tr']], ['lower', 'Onderlichaam', ['qu', 'ha', 'gl', 'ca', 'lb']], ['push', 'Duwen (borst, schouders, triceps)', ['ch', 'sh', 'tr']], ['pull', 'Trekken (rug, biceps)', ['ba', 'bi', 'sh']], ['legs', 'Benen en billen', ['qu', 'ha', 'gl', 'ca']], ['core', 'Core', ['ab', 'lb']]];
+var FOCUS = [['pat', 'Mijn schema (bewegingspatronen)', null], ['auto', 'Automatisch (aanbevolen)', null], ['upper', 'Bovenlichaam', ['ch', 'ba', 'sh', 'bi', 'tr']], ['lower', 'Onderlichaam', ['qu', 'ha', 'gl', 'ca', 'lb']], ['push', 'Duwen (borst, schouders, triceps)', ['ch', 'sh', 'tr']], ['pull', 'Trekken (rug, biceps)', ['ba', 'bi', 'sh']], ['legs', 'Benen en billen', ['qu', 'ha', 'gl', 'ca']], ['core', 'Core', ['ab', 'lb']]];
 /* en|nl|hoofdspieren|hulpspieren|materiaal|c=samengesteld i=isolatie|w=gewicht b=lichaamsgewicht s=seconden a=geassisteerd */
 var LIB = [
 'Push Up|Opdrukken|ch|tr,sh,ab|lg|c|b', 'Incline Push Up|Opdrukken, handen verhoogd|ch|tr,sh|lg,bk|c|b', 'Dumbbell Bench Press|Dumbbell bankdrukken|ch|tr,sh|db,bk|c|w', 'Dumbbell Incline Bench Press/Incline Dumbbell Press|Dumbbell schuin bankdrukken|ch|sh,tr|db,bk|c|w',
@@ -24,16 +24,16 @@ var LIB = [
 'Cable Bicep Curl|Kabel curl|bi||ca|i|w', 'Single Arm Preacher Curl|Preacher curl, een arm|bi||db,bk|i|w', 'Incline Dumbbell Curl|Schuine dumbbell curl|bi||db,bk|i|w',
 'Cable Tricep Pushdown|Triceps pushdown|tr||ca|i|w', 'Cable Rope Overhead Triceps Extension|Triceps extension boven hoofd (kabel)|tr||ca|i|w', 'Cable Rope Tricep Extension|Triceps extension met touw|tr||ca|i|w', 'Dumbbell Skullcrusher|Skullcrusher (dumbbell)|tr||db,bk|i|w',
 'Skullcrusher|Skullcrusher (barbell)|tr||bb,bk|i|w', 'Dumbbell Overhead Triceps Extension|Triceps extension boven hoofd (dumbbell)|tr||db|i|w', 'Bench Dip|Dips op bank|tr|ch,sh|bk|c|b', 'Diamond Push Up|Diamant-opdrukken|tr|ch|lg|c|b',
-'Back Squat|Squat (barbell)|qu|gl,ha,lb|bb|c|w', 'Front Squat|Front squat|qu|gl|bb|c|w', 'Bodyweight Squat/Air Squats|Squat (lichaamsgewicht)|qu|gl,ha|lg|c|b', 'Dumbbell Goblet Squat|Goblet squat (dumbbell)|qu|gl|db|c|w', 'Kettlebell Goblet Squat|Goblet squat (kettlebell)|qu|gl|kb|c|w',
+'Front Squat|Front squat|qu|gl|bb|c|w', 'Bodyweight Squat/Air Squats|Squat (lichaamsgewicht)|qu|gl,ha|lg|c|b', 'Dumbbell Goblet Squat|Goblet squat (dumbbell)|qu|gl|db|c|w', 'Kettlebell Goblet Squat|Goblet squat (kettlebell)|qu|gl|kb|c|w',
 'Dumbbell Bulgarian Split Squat|Bulgaarse split squat|qu|gl,ha|db,bk|c|w', 'Dumbbell Sumo Squat|Sumo squat (dumbbell)|qu|gl,ha|db|c|w', 'Dumbbell Lunge|Lunges (dumbbell)|qu|gl,ha|db|c|w', 'Dumbbell Deficit Reverse Lunge|Reverse lunge (dumbbell)|qu|gl,ha|db|c|w',
-'Dumbbell Curtsy Lunge|Curtsy lunge (dumbbell)|gl|qu|db|c|w', 'Lunge|Lunges (lichaamsgewicht)|qu|gl,ha|lg|c|b', 'Dumbbell Step Up|Step-ups (dumbbell)|qu|gl|db,bk|c|w', 'Leg Press|Beenpers|qu|gl,ha|ma|c|w', 'Leg Extension|Beenextensie|qu||ma|i|w', 'Smith Machine Squat/Smith Squat/Smith Machine Back Squat|Squat Smith machine|qu|gl,ha|ma|c|w',
-'Romanian Deadlift|Romanian deadlift (barbell)|ha|gl,lb|bb|c|w', 'Dumbbell Romanian Deadlift|Romanian deadlift (dumbbell)|ha|gl,lb|db|c|w', 'Deadlift|Deadlift|ha|gl,lb,ba|bb|c|w', 'Sumo Deadlift|Sumo deadlift|gl|ha,qu,lb|bb|c|w',
+'Dumbbell Curtsy Lunge|Curtsy lunge (dumbbell)|gl|qu|db|c|w', 'Lunge|Lunges (lichaamsgewicht)|qu|gl,ha|lg|c|b', 'Dumbbell Step Up|Step-ups (dumbbell)|qu|gl|db,bk|c|w', 'Leg Press|Beenpers|qu|gl,ha|ma|c|w', 'Leg Extension|Beenextensie|qu||ma|i|w', 'Smith Machine Squat/Back Squat/Smith Squat/Smith Machine Back Squat|Squat Smith machine|qu|gl,ha|ma|c|w',
+'Romanian Deadlift|Romanian deadlift (barbell)|ha|gl,lb|bb|c|w', 'Dumbbell Romanian Deadlift|Romanian deadlift (dumbbell)|ha|gl,lb|db|c|w', 'Sumo Deadlift|Sumo deadlift|gl|ha,qu,lb|bb|c|w',
 'Lying Hamstrings Curl|Liggende beencurl|ha||ma|i|w', 'Seated Leg Curl|Zittende beencurl|ha||ma|i|w', 'Good Morning/Stiff-Legged Barbell Good Morning|Good morning|ha|gl,lb|bb|c|w', 'Dumbbell Single Leg Romanian Deadlift|Romanian deadlift op een been|ha|gl|db|c|w', 'Kettlebell Swing|Kettlebell swing|gl|ha,lb|kb|c|w',
 'Smith Machine Glute Bridge|Glute bridge Smith machine|gl|ha|ma|c|w', 'Barbell Hip Thrust|Hip thrust (barbell)|gl|ha|bb,bk|c|w', 'Dumbbell Hip Thrust|Hip thrust (dumbbell)|gl|ha|db,bk|c|w', 'Glute Bridge|Glute bridge|gl|ha|lg|c|b',
 'Cable Hip Extension|Kabel heupextensie|gl||ca|i|w', 'Cable Hip Abduction|Kabel heupabductie|gl||ca|i|w', 'Hip Abduction Machine|Abductormachine|gl||ma|i|w',
 'Standing Dumbbell Calf Raise|Kuitheffen (dumbbell)|ca||db|i|w', 'Calf Raise|Kuitheffen|ca||lg|i|b', 'Seated Calf Raise|Zittend kuitheffen|ca||ma|i|w',
 'Plank|Plank|ab|lb|lg|i|s', 'Crunch/Crunches/Decline Crunch/Bicycle Crunch/Reverse Crunch/Tuck Crunch|Crunch|ab||lg|i|b', 'Cable Crunch|Kabel crunch|ab||ca|i|w', 'Hanging Knee Raise|Hangend knieheffen|ab||pu|i|b', 'Hanging Leg Raise|Hangend beenheffen|ab||pu|i|b', 'Leg Raise|Beenheffen liggend|ab||lg|i|b',
-'Dead Bug|Dead bug|ab||lg|i|b', 'Smith Machine Deadlift|Smith deadlift|ha|gl,lb,ba|sm|c|w', 'Ring Push Up/Ring Push-Up|Ring push-ups|ch|tr,sh,ab|ri|c|b', "Farmer's March|Farmer's march|ab|ba,sh,gl|db|c|w", 'Suitcase March|Suitcase march|ab|gl|db|c|w',
+'Dead Bug|Dead bug|ab||lg|i|b', 'Smith Machine Deadlift/Deadlift|Smith deadlift|ha|gl,lb,ba|sm|c|w', 'Ring Push Up/Ring Push-Up|Ring push-ups|ch|tr,sh,ab|ri|c|b', "Farmer's March|Farmer's march|ab|ba,sh,gl|db|c|w", 'Suitcase March|Suitcase march|ab|gl|db|c|w',
 'Lateral Lunge|Laterale lunge|qu|gl|db|c|w', 'Half Kneeling Cable Lift|Half-kneeling cable lift|ab|sh|ca|i|w', 'Single Leg Calf Raise|Kuitheffen op een been|ca||lg|i|b', 'Banded Kickbacks|Kickbacks met band|gl||bd|i|b', 'Loop Band Bent Over Row|Roeien met band|ba|bi,lb|bd|c|b', 'Single Leg Romanian Deadlift|Romanian deadlift op een been|ha|gl,lb|db|c|w', 'Dumbbell Back Fly/Dumbbell Bent Over Reverse Fly|Achterste schouder fly (dumbbell)|sh|ba|db|i|w',
 'Cable Hip Adduction|Kabel heupadductie|gl||ca|i|w', 'Dumbbell Incline Fly|Schuine flyes (dumbbell)|ch|sh|db,bk|i|w', 'Plank Shoulder Taps|Plank shoulder taps|ab|sh|lg|i|b', 'Frog Pump|Frog pump|gl||lg|i|b', 'Dumbbell Wide Curls|Brede curl (dumbbell)|bi||db|i|w',
 'Plank With Dumbbell Pull Through|Plank pull-through (dumbbell)|ab|ba|db|i|b', 'Bulgarian Split Squat|Bulgaarse split squat (lichaamsgewicht)|qu|gl,ha|lg,bk|c|b', 'Kettlebell Sumo Squat|Sumo squat (kettlebell)|qu|gl|kb|c|w', 'Dumbbell No Money Curls|No-money curls|bi|sh|db|i|w',
@@ -74,19 +74,20 @@ function load() {
   var b = blank(); Object.keys(b).forEach(function (k) { if (S[k] === undefined) S[k] = b[k]; });
   S.ov = S.ov || {}; S.pin = S.pin || {}; S.waist = S.waist || {};
   if (!S.profile.eqv2) { S.profile.equip = EQHOME.slice(); S.profile.eqv2 = 1; }
-  var keep = [], mapTo = {};
+  var keep = [], mapTo = { 'back-squat': 'smith-machine-squat', 'deadlift': 'smith-machine-deadlift' }, chg = false;
   S.custom.forEach(function (c) {
-    var al = c.guess ? ALIAS[String(c.en).toLowerCase().trim()] : null;
+    var al = c.guess ? (ALIAS[String(c.en).toLowerCase().trim()] || ALIAS[cleanName(String(c.en)).toLowerCase()]) : null;
     if (al) { mapTo[c.id] = al; return; }
     if (c.guess && !S.ov[c.id]) { var g = guessEx(c.en); c.p = g.p; c.s = g.s; c.eq = g.eq; c.t = g.t; c.k = g.k; c.nl = g.nl; }
     if (EX[c.id] && !c.guess) c.id = c.id; keep.push(c);
   });
   S.custom = keep;
+  S.wk.forEach(function (w) { (w.items || []).forEach(function (it) { if (mapTo[it.x]) { it.x = mapTo[it.x]; chg = true; } }); });
   if (Object.keys(mapTo).length) {
-    S.wk.forEach(function (w) { (w.items || []).forEach(function (it) { if (mapTo[it.x]) it.x = mapTo[it.x]; }); });
     [S.fav, S.hide].forEach(function (o) { Object.keys(mapTo).forEach(function (k) { if (o[k]) { o[mapTo[k]] = 1; delete o[k]; } }); });
     (S.routines || []).forEach(function (r) { r.items = r.items.map(function (x) { return mapTo[x] || x; }); });
-    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+    Object.keys(mapTo).forEach(function (k) { if (S.pin[k]) { S.pin[mapTo[k]] = S.pin[k]; delete S.pin[k]; } });
+    if (chg) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
   }
   S.custom.forEach(function (c) { if (!EX[c.id] || c.custom) EX[c.id] = c; });
   Object.keys(S.ov).forEach(function (id) { if (EX[id]) { EX[id].p = S.ov[id].p; EX[id].s = S.ov[id].s; } });
@@ -244,6 +245,71 @@ function generate(minutes, focusKey, seed) {
   var top = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; }).slice(0, 3).map(function (m) { return MUS[m]; });
   return { name: top.join(' · '), note: note, items: picked.map(function (e) { var p = plan(e); return { x: e.id, sets: suggest(e.id, p.sets) }; }) };
 }
+
+var PATLAB = { squat: 'Squat', hinge: 'Hinge', lunge: 'Lunge', pushh: 'Horizontale push', pushv: 'Verticale push', pullv: 'Verticale pull', pullh: 'Horizontale pull', carry: 'Carry', rot: 'Rotatie', anti: 'Anti-rotatie/core', calf: 'Kuiten' };
+function patOf(e) {
+  if (e.pat) return e.pat;
+  var n = e.en.toLowerCase(), r = '';
+  if (/march|farmer|suitcase|carry/.test(n)) r = 'carry';
+  else if (/wood chop|cable lift|russian twist/.test(n)) r = 'rot';
+  else if (/pallof|dead bug|plank|bodysaw|pull through|pull-in|crunch|sit up|knee raise|leg raise|side bend/.test(n) || e.p[0] === 'ab') r = 'anti';
+  else if (/calf|tibialis/.test(n)) r = 'calf';
+  else if (/lunge|split squat|step up|curtsy/.test(n)) r = 'lunge';
+  else if (e.p[0] === 'qu') r = 'squat';
+  else if (e.p[0] === 'ha' || e.p[0] === 'gl' || e.p[0] === 'lb') r = 'hinge';
+  else if (e.p[0] === 'ch' || e.p[0] === 'tr') r = 'pushh';
+  else if (e.p[0] === 'sh') r = /face pull|rear|reverse fly|back fly/.test(n) ? 'pullh' : 'pushv';
+  else if (e.p[0] === 'ba') r = /pull up|chin|pulldown/.test(n) ? 'pullv' : 'pullh';
+  else if (e.p[0] === 'bi') r = 'pullh';
+  e.pat = r; return r;
+}
+function patDays(pat) {
+  var W = nowSorted(), now = Date.now();
+  for (var i = 0; i < W.length; i++) { if ((W[i].items || []).some(function (it) { return patOf(getEx(it.x)) === pat && workSets(it).length; })) return (now - W[i].t0) / DAY; }
+  return 30;
+}
+function patGen(minutes, seed) {
+  var P = S.profile, eqSet = P.equip.slice(); if (eqSet.indexOf('lg') < 0) eqSet.push('lg');
+  var rec = recovery(), all = Object.keys(EX).map(function (k) { return EX[k]; }), picked = [], lastDone = {};
+  nowSorted().slice(0, 3).forEach(function (w) { (w.items || []).forEach(function (it) { lastDone[it.x] = 1; }); });
+  function best(pats, needC, thrs) {
+    pats = pats.slice().sort(function (a, b) { return patDays(b) + rnd(seed, 'p' + b) * 1.2 - patDays(a) - rnd(seed, 'p' + a) * 1.2; });
+    for (var pi = 0; pi < pats.length; pi++) {
+      for (var ti = 0; ti < thrs.length; ti++) {
+        var flt = function (cc) { return all.filter(function (e) { return patOf(e) === pats[pi] && (!cc || e.t === 'c') && picked.indexOf(e.id) < 0 && available(e, eqSet, rec, thrs[ti], null); }); };
+        var c = flt(!!needC); if (!c.length && needC === 'pref') c = flt(false);
+        if (!c.length) continue;
+        var bs = -9, be = null;
+        c.forEach(function (e) {
+          var sc = (S.fav[e.id] ? 0.7 : 0) + Math.min(0.5, usage(e.id, 180) / 30) - (lastDone[e.id] ? 0.3 : 0) + (/single|bulgarian|split|one arm|een been|op een been/i.test(e.en + e.nl) ? 0.3 : 0) + rnd(seed, e.id) * 0.5;
+          if (S.pin[e.id]) sc += 0.4;
+          if (sc > bs) { bs = sc; be = e; }
+        });
+        picked.push(be.id); return { pat: pats[pi], e: be };
+      }
+    }
+    return null;
+  }
+  var T = [0.7, 0.5, 0.3, 0], TC = [0.5, 0.3, 0];
+  var lm = best(['squat', 'hinge', 'lunge'], true, T), um = best(['pullv', 'pushh', 'pushv'], true, T);
+  if (!lm || !um) return null;
+  var oppU = um.pat === 'pullv' ? ['pushh', 'pushv'] : ['pullh', 'pullv'];
+  var lowers = ['squat', 'hinge', 'lunge'].filter(function (x) { return x !== lm.pat; });
+  var items = [], groups = [];
+  function add(r, ov) { if (r) items.push({ x: r.e.id, t: ov, sets: suggest(r.e.id, ov[0], ov) }); return !!r; }
+  add(lm, lm.pat === 'lunge' ? [3, 8, 10] : [3, 6, 8]);
+  add(um, um.pat === 'pullv' ? [3, 6, 10] : [3, 8, 10]);
+  var n = minutes <= 30 ? 4 : 6;
+  var a1 = best(lowers, 'pref', T), a2 = best(oppU, 'pref', T);
+  add(a1, [3, 8, 12]); add(a2, [3, 8, 12]); groups.push([2, 3]);
+  if (n >= 6) {
+    var c1 = best(['carry', 'rot', 'anti'], false, TC), c2 = c1 ? best(['carry', 'rot', 'anti'].filter(function (x) { return x !== c1.pat; }), false, TC) : null;
+    add(c1, [3, 10, 12]); add(c2, [3, 10, 12]); if (c1 && c2) groups.push([items.length - 2, items.length - 1]);
+  }
+  if (minutes >= 60) { var ca = best(['calf'], false, TC); add(ca, [2, 10, 12]); }
+  groups.forEach(function (gp) { var id = uid(); if (items[gp[0]] && items[gp[1]]) { items[gp[0]].g = id; items[gp[1]].g = id; } });
+  return { name: PATLAB[lm.pat] + ' + ' + PATLAB[um.pat].toLowerCase(), note: '', items: items };
+}
 function rnd(seed, key) { var h = 2166136261, s = String(seed) + key; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 1000) / 1000; }
 function replacements(x) {
   var e = getEx(x), P = S.profile, eqSet = P.equip.slice(); if (eqSet.indexOf('lg') < 0) eqSet.push('lg');
@@ -320,7 +386,7 @@ function importCSV(text) {
     var t = Date.parse(r[ci.d].replace(' +0000', 'Z').replace(' ', 'T')); if (!t) return;
     var en = r[ci.e].trim(), reps = num(r[ci.r]), wt = num(r[ci.w]), dur = ci.dur > -1 ? num(r[ci.dur]) : 0, u = ci.u > -1 && /true/i.test(r[ci.u]);
     var g = groups[t]; if (!g) { g = groups[t] = { t: t, items: [], idx: {}, cardio: 0 }; order.push(t); }
-    var id = ALIAS[en.toLowerCase()];
+    var id = ALIAS[en.toLowerCase()] || ALIAS[cleanName(en).toLowerCase()];
     if (!id) {
       if (!(reps > 0) && dur > 0) { g.cardio += dur / 60; return; }
       if (SKIPRX.test(en) && !EX[slug(en)]) { skipped[en] = 1; return; }
@@ -482,7 +548,7 @@ function vTrain() {
   h += '<button class="btn alt full" data-a="backdate">+ Eerdere training toevoegen</button>';
   return h;
 }
-var focusSel = 'auto', pending = null;
+var focusSel = 'pat', pending = null;
 function vLog() {
   var W = nowSorted(), h = '';
   if (!W.length) return '<div class="card"><h2>Logboek</h2><div class="muted">Nog geen trainingen. Start een training, of importeer je oude export onder Meer.</div></div>';
@@ -693,8 +759,8 @@ function previewSheet() {
   var g = pending; if (!g) return;
   var h = '<h2>' + esc(g.name) + '</h2>' + (g.note ? '<div class="muted">' + esc(g.note) + '</div>' : '') + '<div class="muted">' + g.items.length + ' oefeningen · ca. ' + (S.profile.min) + ' min</div>';
   g.items.forEach(function (it) {
-    var e = getEx(it.x), s = it.sets[0], P = plan(e);
-    h += '<div class="li"><div class="row">' + thumb(it.x, 1) + '<div><b>' + esc(e.nl) + '</b><div class="muted">' + mchips(e.p) + '</div></div></div><div class="muted" style="text-align:right">' + it.sets.length + ' × ' + (s.r || P.lo) + (e.k === 's' ? ' sec' : '') + (s.w ? '<br>' + fmtW(s.w) + ' kg' : '') + '</div></div>';
+    var e = getEx(it.x), s = it.sets[0], P = plan(e, it.t);
+    h += '<div class="li' + (it.g ? ' lkd' : '') + '"><div class="row">' + thumb(it.x, 1) + '<div><b>' + esc(e.nl) + '</b><div class="muted">' + (focusSel === 'pat' ? PATLAB[patOf(e)] : mchips(e.p)) + (it.g ? ' · ⚡' : '') + '</div></div></div><div class="muted" style="text-align:right;white-space:nowrap;padding-left:8px">' + it.sets.length + ' × ' + (s.r || P.lo) + (e.k === 's' ? ' sec' : '') + (s.w ? '<br>' + fmtW(s.w) + ' kg' : '') + '</div></div>';
   });
   h += '<div class="row" style="margin-top:12px"><button class="btn alt grow" data-a="regen">Andere mix</button><button class="btn grow" data-a="gostart">Start</button></div>';
   openSheet(h);
@@ -789,8 +855,8 @@ function act(a, b, ev) {
     case 'week': S.profile.week = +v; save(); render(); break;
     case 'closesheet': closeSheet(); if (A && $('wk').hidden === false) renderWk(); break;
     case 'mins': S.profile.min = +v; save(); render(); break;
-    case 'gen': focusSel = $('focus').value; var g = generate(S.profile.min, focusSel, ++genSeed); if (!g) { toast('Geen passende oefeningen. Controleer je materiaal onder Meer.'); break; } pending = g; previewSheet(); break;
-    case 'regen': var g2 = generate(S.profile.min, focusSel, ++genSeed); if (g2) { pending = g2; previewSheet(); } break;
+    case 'gen': focusSel = $('focus').value; var g = focusSel === 'pat' ? patGen(S.profile.min, ++genSeed) : generate(S.profile.min, focusSel, ++genSeed); if (!g) { toast('Geen passende oefeningen. Controleer je materiaal onder Meer.'); break; } pending = g; previewSheet(); break;
+    case 'regen': var g2 = focusSel === 'pat' ? patGen(S.profile.min, ++genSeed) : generate(S.profile.min, focusSel, ++genSeed); if (g2) { pending = g2; previewSheet(); } break;
     case 'gostart': closeSheet(); startActive(pending); pending = null; break;
     case 'resume': openWk(); break;
     case 'backdate':
@@ -907,7 +973,7 @@ if ('serviceWorker' in navigator) {
 }
 document.title = 'Setje';
 $('title').innerHTML = 'Setje <small style="font-size:12px;font-weight:600;opacity:.7;margin-left:6px">v' + VER + '</small>';
-window.__setje = { S: function () { return S; }, importCSV: importCSV, generate: generate, recovery: recovery, strengthScores: strengthScores, render: render, suggest: suggest };
+window.__setje = { patGen: patGen, S: function () { return S; }, importCSV: importCSV, generate: generate, recovery: recovery, strengthScores: strengthScores, render: render, suggest: suggest };
 render();
 if (S.active) openWk();
 else if (!S.setup && !S.wk.length) setupSheet();
