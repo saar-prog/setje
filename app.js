@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VER = '1.6.2'; var BARKG = 8, BARFROM = Date.parse('2025-12-01T00:00:00Z'), KEY = 'setje.v1';
+var VER = '1.6.3'; var BARKG = 8, BARFROM = Date.parse('2025-12-01T00:00:00Z'), KEY = 'setje.v1';
 var MUS = { ch: 'Borst', ba: 'Rug', sh: 'Schouders', bi: 'Biceps', tr: 'Triceps', qu: 'Quadriceps', ha: 'Hamstrings', gl: 'Billen', ca: 'Kuiten', ab: 'Buik', lb: 'Onderrug' };
 var MORD = ['ch', 'ba', 'sh', 'bi', 'tr', 'ab', 'lb', 'qu', 'ha', 'gl', 'ca'];
 var EQ = { lg: 'Lichaamsgewicht', db: 'Dumbbells', bb: 'Barbell', bk: 'Bank (verstelbaar)', kb: 'Kettlebell', bd: 'Weerstandsbanden', pu: 'Optrekstang', ca: 'Pulleys en lat pulldown', sm: 'Smith machine', ri: 'Turnringen', lm: 'Beenextension en liggende beencurl', ma: 'Andere machines (sportschool)' };
@@ -770,6 +770,17 @@ function tick() {
     else { r.classList.remove('go'); r.innerHTML = '<b>Rust ' + fmtDur(left) + '</b><div class="bar"><i style="width:' + Math.round(left / S.rest.total * 100) + '%"></i></div><button class="btn sm alt" data-a="radd">+15 s</button><button class="btn sm alt" data-a="rskip">Sla over</button>'; }
   } else r.hidden = true;
 }
+var hapEl = null;
+function haptic(n) {
+  try {
+    if (!hapEl) {
+      var lb = document.createElement('label'); lb.setAttribute('aria-hidden', 'true'); lb.style.cssText = 'position:fixed;left:-100px;top:-100px;opacity:0;pointer-events:none';
+      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.setAttribute('switch', ''); lb.appendChild(cb); document.body.appendChild(lb); hapEl = lb;
+    }
+    var k = 0; (function go() { if (k++ >= (n || 1)) return; hapEl.click(); setTimeout(go, 90); })();
+  } catch (e) {}
+  try { if (navigator.vibrate) navigator.vibrate(n > 1 ? [60, 60, 60] : 40); } catch (e) {}
+}
 var beepEl = null, beepReady = false;
 function makeBeepEl() {
   try {
@@ -788,14 +799,14 @@ function unlockBeep() {
 function beep() {
   try { if (beepEl) { beepEl.muted = false; beepEl.currentTime = 0; var pr = beepEl.play(); if (pr && pr.catch) pr.catch(function () {}); } } catch (e) {}
   try { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); var o = audio.createOscillator(), g = audio.createGain(); o.connect(g); g.connect(audio.destination); o.frequency.value = 988; g.gain.value = 0.15; o.start(); o.stop(audio.currentTime + 0.25); } catch (e) {}
-  try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
+  haptic(3);
 }
 function recordPop(name, now, before) {
   var d = document.createElement('div'); d.className = 'pop'; d.innerHTML = '<div class="trophy">🏆</div><b>Nieuw record!</b><span>' + esc(name) + '</span><span class="muted">' + fmt(now, 1) + ' kg geschat 1RM (was ' + fmt(before, 1) + ')</span>';
-  document.body.appendChild(d); try { if (navigator.vibrate) navigator.vibrate([80, 60, 80]); } catch (e) {}
+  document.body.appendChild(d); haptic(3);
   setTimeout(function () { d.classList.add('out'); }, 2600); setTimeout(function () { d.remove(); }, 3100);
 }
-function startRest(sec) { unlockBeep(); S.rest = { end: Date.now() + sec * 1000, total: sec }; try { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) {} tick(); }
+function startRest(sec) { unlockBeep(); haptic(1); S.rest = { end: Date.now() + sec * 1000, total: sec }; try { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) {} tick(); }
 var RATES = [['😌', 'Licht'], ['🙂', 'Goed'], ['😤', 'Pittig'], ['🥵', 'Zwaar'], ['💀', 'Kapot']], rateV = 0;
 function finishSheet() {
   var A = S.active, done = 0; A.items.forEach(function (it) { done += it.sets.filter(function (s) { return s.done; }).length; });
