@@ -115,3 +115,15 @@ button{cursor:pointer}
 .logn{text-align:center;min-width:44px}
 .logn b{display:block;font-size:20px;line-height:1.1}
 .row>.thumb+div{min-width:0}
+
+.grp{border:2px solid var(--accent);border-radius:18px;padding:8px 8px 0;margin:0 0 14px;background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.grp .card{margin-bottom:8px}
+.grph{font-weight:800;padding:2px 6px 8px;color:var(--accent)}
+.grph .muted{font-weight:500}
+.li.lkd{border-left:3px solid var(--accent);padding-left:8px}
+.pop{position:fixed;z-index:50;left:50%;top:22%;transform:translateX(-50%);background:var(--panel);border:2px solid #f4a300;border-radius:22px;padding:18px 26px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:2px;animation:popin .45s cubic-bezier(.2,1.4,.4,1);max-width:86%}
+.pop b{font-size:22px;color:#f4a300}
+.pop.out{opacity:0;transition:opacity .5s}
+.trophy{font-size:56px;line-height:1;animation:wob 1s ease-in-out}
+@keyframes popin{from{transform:translateX(-50%) scale(.5);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+@keyframes wob{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}

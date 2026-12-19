@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VER = '1.1.0', KEY = 'setje.v1';
+var VER = '1.2.0', KEY = 'setje.v1';
 var MUS = { ch: 'Borst', ba: 'Rug', sh: 'Schouders', bi: 'Biceps', tr: 'Triceps', qu: 'Quadriceps', ha: 'Hamstrings', gl: 'Billen', ca: 'Kuiten', ab: 'Buik', lb: 'Onderrug' };
 var MORD = ['ch', 'ba', 'sh', 'bi', 'tr', 'ab', 'lb', 'qu', 'ha', 'gl', 'ca'];
 var EQ = { lg: 'Lichaamsgewicht', db: 'Dumbbells', bb: 'Barbell en rek', bk: 'Bank', kb: 'Kettlebell', bd: 'Weerstandsbanden', pu: 'Optrekstang', ca: 'Kabelmachine', ma: 'Machines (ook Smith)' };
@@ -375,7 +375,7 @@ function weekStrip() {
 function routineCard(r) {
   var ms = {}; r.items.forEach(function (x) { getEx(x).p.forEach(function (m) { ms[m] = 1; }); });
   var first = r.items[0];
-  return '<div class="rcard"><button class="rmain" data-a="rtstart" data-id="' + r.id + '">' + (first ? thumb(first, 1) : '') + '<b>' + esc(r.name) + '</b><span class="muted">' + r.items.length + ' oefeningen</span></button><button class="wbtn" data-a="rtedit" data-id="' + r.id + '" aria-label="Aanpassen">⋯</button></div>';
+  return '<div class="rcard"><button class="rmain" data-a="rtstart" data-id="' + r.id + '">' + (first ? thumb(first, 1) : '') + '<b>' + esc(r.name) + '</b><span class="muted">' + r.items.length + ' oefeningen' + ((r.g || []).some(function (x) { return x; }) ? ' · ⚡' : '') + '</span></button><button class="wbtn" data-a="rtedit" data-id="' + r.id + '" aria-label="Aanpassen">⋯</button></div>';
 }
 
 /* ---------- schermen ---------- */
@@ -530,7 +530,8 @@ function manageSheet() {
 
 /* ---------- training in uitvoering ---------- */
 function startActive(gen, t0) {
-  S.active = { id: uid(), t0: t0 || Date.now(), name: gen.name || 'Training', back: t0 ? 1 : 0, items: gen.items.map(function (it) { return { x: it.x, sets: it.sets.map(function (s) { return { w: s.w, r: s.r, done: false }; }) }; }) };
+  S.active = { id: uid(), t0: t0 || Date.now(), name: gen.name || 'Training', back: t0 ? 1 : 0, items: gen.items.map(function (it) { var o = { x: it.x, sets: it.sets.map(function (s) { return { w: s.w, r: s.r, done: false }; }) }; if (it.g) o.g = it.g; return o; }) };
+  S.active.items.forEach(function (it, i) { if (it.g) syncRounds(S.active.items, i); });
   save(); openWk();
 }
 function openWk() { $('wk').hidden = false; document.body.classList.add('lock'); renderWk(); keepAwake(); }
@@ -540,20 +541,29 @@ function prevSetText(x, i) {
   var hs = hist(x)[0]; if (!hs) return '–'; var ws = hs.sets.filter(function (s) { return !s.u && s.r > 0; }), s = ws[Math.min(i, ws.length - 1)]; if (!s) return '–';
   return getEx(x).k === 's' ? s.r + ' s' : (s.w ? fmtW(s.w) + '×' : '') + s.r;
 }
+function grpRun(items, i) {
+  var g = items[i].g; if (!g) return [i]; var a = i, b = i;
+  while (a > 0 && items[a - 1].g === g) a--; while (b < items.length - 1 && items[b + 1].g === g) b++;
+  var r = []; for (var k = a; k <= b; k++) r.push(k); return r.length > 1 ? r : [i];
+}
+function syncRounds(items, i) { var run = grpRun(items, i), mx = 0; run.forEach(function (k) { mx = Math.max(mx, items[k].sets.length); }); run.forEach(function (k) { var L = items[k].sets; while (L.length < mx) { var l = L[L.length - 1] || { w: '', r: 10 }; L.push({ w: l.w, r: l.r, done: false }); } }); }
 function renderWk() {
   var A = S.active, el = $('wk'); if (!A) { closeWk(); return; }
   var keep = el.querySelector('.wk-body') ? el.querySelector('.wk-body').scrollTop : 0;
   var h = '<div class="wk-top"><button class="wbtn" data-a="wmenu" aria-label="Menu">⋯</button><div class="grow"><b>' + esc(A.name) + '</b><div class="muted" id="wel"></div></div><button class="btn acc sm" data-a="wfinish">Afronden</button></div><div class="wk-body">';
   A.items.forEach(function (it, i) {
+    var run = grpRun(A.items, i), first = run.length > 1 && run[0] === i, last = run.length > 1 && run[run.length - 1] === i;
+    if (first) h += '<div class="grp"><div class="grph">⚡ ' + (run.length > 2 ? 'Circuit' : 'Superset') + ' · ' + A.items[i].sets.length + ' rondes<span class="muted"> · rust na elke ronde</span></div>';
     var e = getEx(it.x), P = plan(e), unit = e.k === 's' ? 'sec' : (e.k === 'b' ? '+kg' : 'kg') + (e.eq.indexOf('db') > -1 && e.k === 'w' ? '/hand' : '');
     h += '<div class="card ex"><div class="row sp"><div class="row">' + thumb(it.x, 1) + '<div><b>' + esc(e.nl) + '</b><div class="muted">' + P.sets + ' × ' + P.lo + (P.hi > P.lo ? '–' + P.hi : '') + (e.k === 's' ? ' sec' : '') + '</div></div></div><div class="row"><button class="wbtn' + (S.fav[it.x] ? ' on' : '') + '" data-a="fav" data-x="' + it.x + '" aria-label="Favoriet">★</button><button class="wbtn" data-a="exmenu" data-i="' + i + '" aria-label="Meer">⋯</button></div></div>';
     h += (hist(it.x).length ? '' : '<div class="muted hint">' + esc(suggestNote(it.x)) + '</div>') + '<div class="sr hd"><span>Set</span><span>Vorige</span><span>' + unit + '</span><span>' + (e.k === 's' ? 'sec' : 'reps') + '</span><span></span></div>';
     it.sets.forEach(function (s, j) {
-      h += '<div class="sr' + (s.done ? ' done' : '') + (s.u ? ' wu' : '') + '"><span>' + (s.u ? 'W' : (j + 1)) + '</span><span class="muted">' + esc(prevSetText(it.x, j)) + '</span>' +
+      h += '<div class="sr' + (s.done ? ' done' : '') + (s.u ? ' wu' : '') + '"><span>' + (s.u ? 'W' : (s.pr ? '🏆' : (j + 1))) + '</span><span class="muted">' + esc(prevSetText(it.x, j)) + '</span>' +
         (e.k === 's' ? '<span></span>' : '<input class="inp" inputmode="decimal" data-i="' + i + '" data-j="' + j + '" data-f="w" value="' + (s.w === '' || s.w == null ? '' : fmtW(s.w)) + '" aria-label="Gewicht">') +
         '<input class="inp" inputmode="numeric" data-i="' + i + '" data-j="' + j + '" data-f="r" value="' + (s.r || '') + '" aria-label="Herhalingen"><button class="ck' + (s.done ? ' on' : '') + '" data-a="chk" data-i="' + i + '" data-j="' + j + '" aria-label="Klaar">✓</button></div>';
     });
     h += '<div class="row" style="margin-top:6px"><button class="btn alt sm grow" data-a="addset" data-i="' + i + '">+ Set</button>' + (it.sets.length > 1 ? '<button class="btn alt sm grow" data-a="delset" data-i="' + i + '">− Set</button>' : '') + '</div></div>';
+    if (last) h += '</div>';
   });
   h += '<button class="btn alt full" data-a="addex">+ Oefening toevoegen</button><div style="height:110px"></div></div><div class="rest" id="rest" hidden></div>';
   el.innerHTML = h; var b = el.querySelector('.wk-body'); b.scrollTop = keep; tick();
@@ -568,6 +578,11 @@ function tick() {
   } else r.hidden = true;
 }
 function beep() { try { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); var o = audio.createOscillator(), g = audio.createGain(); o.connect(g); g.connect(audio.destination); o.frequency.value = 880; g.gain.value = 0.15; o.start(); o.stop(audio.currentTime + 0.25); if (navigator.vibrate) navigator.vibrate(200); } catch (e) {} }
+function recordPop(name, now, before) {
+  var d = document.createElement('div'); d.className = 'pop'; d.innerHTML = '<div class="trophy">🏆</div><b>Nieuw record!</b><span>' + esc(name) + '</span><span class="muted">' + fmt(now, 1) + ' kg geschat 1RM (was ' + fmt(before, 1) + ')</span>';
+  document.body.appendChild(d); try { if (navigator.vibrate) navigator.vibrate([80, 60, 80]); } catch (e) {}
+  setTimeout(function () { d.classList.add('out'); }, 2600); setTimeout(function () { d.remove(); }, 3100);
+}
 function startRest(sec) { S.rest = { end: Date.now() + sec * 1000, total: sec }; try { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) {} tick(); }
 function finishSheet() {
   var A = S.active, done = 0; A.items.forEach(function (it) { done += it.sets.filter(function (s) { return s.done; }).length; });
@@ -579,7 +594,7 @@ function saveWorkout() {
   var A = S.active, mins = Math.max(1, num($('fmin').value)), items = [], recs = [];
   A.items.forEach(function (it) {
     var sets = it.sets.filter(function (s) { return s.done && s.r > 0; }).map(function (s) { return { w: num(s.w), r: num(s.r) }; });
-    if (sets.length) { var before = Math.max.apply(null, [0].concat(hist(it.x).map(function (q) { return bestE(q.sets); }))), now = bestE(sets); if (before > 0 && now > before * 1.005 && getEx(it.x).k === 'w') recs.push(getEx(it.x).nl + ': ' + fmt(now, 1) + ' kg (was ' + fmt(before, 1) + ')'); items.push({ x: it.x, sets: sets }); }
+    if (sets.length) { var before = Math.max.apply(null, [0].concat(hist(it.x).map(function (q) { return bestE(q.sets); }))), now = bestE(sets); if (before > 0 && now > before * 1.005 && getEx(it.x).k === 'w') recs.push(getEx(it.x).nl + ': ' + fmt(now, 1) + ' kg (was ' + fmt(before, 1) + ')'); var oi = { x: it.x, sets: sets }; if (it.g) oi.g = it.g; items.push(oi); }
   });
   var w = { id: A.id, t0: A.t0, t1: A.t0 + mins * 60000, name: A.name, items: items, note: $('fnote').value.trim() };
   S.wk.push(w); S.active = null; S.rest = null; invalidate(); save();
@@ -612,16 +627,18 @@ function setupSheet() {
 
 var rb = null;
 function rbSheet() {
+  if (!rb.g) rb.g = rb.items.map(function () { return ''; });
   var h = '<h2>' + (rb.isNew ? 'Nieuwe training' : 'Training aanpassen') + '</h2><input id="rbn" class="inp" placeholder="Naam, bijv. Dag A" value="' + esc(rb.name) + '">';
   rb.items.forEach(function (x, i) {
-    h += '<div class="li"><div class="row">' + thumb(x, 1) + '<b>' + esc(getEx(x).nl) + '</b></div><div class="row"><button class="wbtn" data-a="rbup" data-i="' + i + '" aria-label="Omhoog">↑</button><button class="wbtn" data-a="rbrm" data-i="' + i + '" aria-label="Weghalen">✕</button></div></div>';
+    var lkd = i > 0 && rb.g[i] && rb.g[i] === rb.g[i - 1];
+    h += '<div class="li' + (lkd ? ' lkd' : '') + '"><div class="row">' + thumb(x, 1) + '<b>' + esc(getEx(x).nl) + '</b></div><div class="row">' + (i > 0 ? '<button class="wbtn' + (lkd ? ' on' : '') + '" data-a="rblink" data-i="' + i + '" aria-label="Koppel aan vorige">⚡</button>' : '') + '<button class="wbtn" data-a="rbup" data-i="' + i + '" aria-label="Omhoog">↑</button><button class="wbtn" data-a="rbrm" data-i="' + i + '" aria-label="Weghalen">✕</button></div></div>';
   });
   h += '<button class="btn alt full" style="margin-top:10px" data-a="rbadd">+ Oefening</button><div class="row" style="margin-top:12px">' + (rb.isNew ? '' : '<button class="btn bad grow" data-a="rbdel">Verwijderen</button>') + '<button class="btn grow" data-a="rbsave">Opslaan</button></div>';
   openSheet(h);
 }
 function startRoutine(r) {
   if (S.active && !confirm('Je hebt al een training bezig. Die vervangen?')) return;
-  startActive({ name: r.name, items: r.items.map(function (x) { return { x: x, sets: suggest(x, plan(getEx(x)).sets) }; }) });
+  startActive({ name: r.name, items: r.items.map(function (x, i) { return { x: x, g: (r.g && r.g[i]) || '', sets: suggest(x, plan(getEx(x)).sets) }; }) });
 }
 
 /* ---------- acties ---------- */
@@ -629,18 +646,19 @@ function act(a, b, ev) {
   var D, i, j, A = S.active, v = b.dataset.v;
   switch (a) {
     case 'own': startActive({ name: 'Eigen training', items: [] }); act('addex', b); break;
-    case 'rtnew': rb = { id: uid(), name: '', items: [], isNew: true }; rbSheet(); break;
-    case 'rtedit': var r1 = S.routines.filter(function (r) { return r.id === b.dataset.id; })[0]; if (r1) { rb = { id: r1.id, name: r1.name, items: r1.items.slice() }; rbSheet(); } break;
+    case 'rtnew': rb = { id: uid(), name: '', items: [], g: [], isNew: true }; rbSheet(); break;
+    case 'rtedit': var r1 = S.routines.filter(function (r) { return r.id === b.dataset.id; })[0]; if (r1) { rb = { id: r1.id, name: r1.name, items: r1.items.slice(), g: (r1.g || r1.items.map(function () { return ''; })).slice() }; rbSheet(); } break;
     case 'rtstart': var r2 = S.routines.filter(function (r) { return r.id === b.dataset.id; })[0]; if (r2) startRoutine(r2); break;
-    case 'rbup': i = +b.dataset.i; if (i > 0) { rb.name = $('rbn').value; var t1 = rb.items[i - 1]; rb.items[i - 1] = rb.items[i]; rb.items[i] = t1; rbSheet(); } break;
-    case 'rbrm': rb.name = $('rbn').value; rb.items.splice(+b.dataset.i, 1); rbSheet(); break;
-    case 'rbadd': rb.name = $('rbn').value; pickSheet(function (id) { rb.items.push(id); rbSheet(); }); break;
+    case 'rbup': i = +b.dataset.i; if (i > 0) { rb.name = $('rbn').value; var t1 = rb.items[i - 1], tg = rb.g[i - 1]; rb.items[i - 1] = rb.items[i]; rb.items[i] = t1; rb.g[i - 1] = rb.g[i]; rb.g[i] = tg; rbSheet(); } break;
+    case 'rblink': i = +b.dataset.i; rb.name = $('rbn').value; if (rb.g[i] && rb.g[i] === rb.g[i - 1]) rb.g[i] = ''; else { var id2 = rb.g[i - 1] || uid(); rb.g[i - 1] = id2; rb.g[i] = id2; } rbSheet(); break;
+    case 'rbrm': rb.name = $('rbn').value; rb.items.splice(+b.dataset.i, 1); rb.g.splice(+b.dataset.i, 1); rbSheet(); break;
+    case 'rbadd': rb.name = $('rbn').value; pickSheet(function (id) { rb.items.push(id); rb.g.push(''); rbSheet(); }); break;
     case 'rbdel': if (confirm('Deze training verwijderen?')) { S.routines = S.routines.filter(function (r) { return r.id !== rb.id; }); save(); closeSheet(); render(); } break;
     case 'rbsave':
       var nm2 = $('rbn').value.trim() || 'Mijn training'; if (!rb.items.length) { toast('Voeg minstens één oefening toe'); break; }
-      var ex1 = S.routines.filter(function (r) { return r.id === rb.id; })[0]; if (ex1) { ex1.name = nm2; ex1.items = rb.items; } else S.routines.push({ id: rb.id, name: nm2, items: rb.items });
+      var ex1 = S.routines.filter(function (r) { return r.id === rb.id; })[0]; if (ex1) { ex1.name = nm2; ex1.items = rb.items; ex1.g = rb.g; } else S.routines.push({ id: rb.id, name: nm2, items: rb.items, g: rb.g });
       save(); closeSheet(); render(); break;
-    case 'wasroutine': rb = { id: uid(), name: A.name === 'Eigen training' ? '' : A.name, items: A.items.map(function (it) { return it.x; }), isNew: true }; rbSheet(); break;
+    case 'wasroutine': rb = { id: uid(), name: A.name === 'Eigen training' ? '' : A.name, items: A.items.map(function (it) { return it.x; }), g: A.items.map(function (it) { return it.g || ''; }), isNew: true }; rbSheet(); break;
     case 'week': S.profile.week = +v; save(); render(); break;
     case 'closesheet': closeSheet(); if (A && $('wk').hidden === false) renderWk(); break;
     case 'mins': S.profile.min = +v; save(); render(); break;
@@ -675,7 +693,7 @@ function act(a, b, ev) {
     case 'redo':
       var w0 = S.wk.filter(function (w) { return w.id === b.dataset.id; })[0]; if (!w0) break; closeSheet();
       if (S.active && !confirm('Je hebt al een training bezig. Die vervangen?')) break;
-      startActive({ name: w0.name, items: w0.items.map(function (it) { var p = plan(getEx(it.x)); return { x: it.x, sets: suggest(it.x, Math.max(2, workSets(it).length || p.sets)) }; }) }); break;
+      startActive({ name: w0.name, items: w0.items.map(function (it) { var p = plan(getEx(it.x)); return { x: it.x, g: it.g || '', sets: suggest(it.x, Math.max(2, workSets(it).length || p.sets)) }; }) }); break;
     case 'wmenu': openSheet('<h2>Training</h2><button class="btn full" data-a="wfinish">Afronden</button><button class="btn alt full" style="margin-top:8px" data-a="wasroutine">Bewaar als eigen training</button><button class="btn alt full" style="margin-top:8px" data-a="wclose">Even sluiten (training blijft bewaard)</button><button class="btn bad full" style="margin-top:8px" data-a="wdiscard">Weggooien</button>'); break;
     case 'wclose': closeSheet(); closeWk(); break;
     case 'wdiscard': if (confirm('Deze training weggooien? Dit kan niet ongedaan worden.')) { S.active = null; S.rest = null; save(); closeSheet(); closeWk(); } break;
@@ -683,17 +701,23 @@ function act(a, b, ev) {
     case 'wsave': saveWorkout(); break;
     case 'chk':
       i = +b.dataset.i; j = +b.dataset.j; var s = A.items[i].sets[j], e = getEx(A.items[i].x);
-      if (!s.done) { if (e.k === 'w' && !(num(s.w) > 0)) { toast('Vul eerst het gewicht in'); break; } if (!(num(s.r) > 0)) { toast('Vul de herhalingen in'); break; } s.w = s.w === '' ? 0 : num(s.w); s.r = num(s.r); s.done = true; if (!A.back) startRest(plan(e).rest); } else s.done = false;
+      if (!s.done) { if (e.k === 'w' && !(num(s.w) > 0)) { toast('Vul eerst het gewicht in'); break; } if (!(num(s.r) > 0)) { toast('Vul de herhalingen in'); break; } s.w = s.w === '' ? 0 : num(s.w); s.r = num(s.r); s.done = true;
+        var gr = grpRun(A.items, i), midGroup = gr.length > 1 && gr[gr.length - 1] !== i; if (!A.back && !midGroup) startRest(plan(e).rest);
+        if (e.k === 'w') { var bef = Math.max.apply(null, [0].concat(hist(A.items[i].x).map(function (q) { return bestE(q.sets); }))), sess = 0; A.items[i].sets.forEach(function (q, jj) { if (jj !== j && q.done && q.pr) sess = Math.max(sess, e1rm(q.w, q.r)); }); var v1 = e1rm(s.w, s.r); if (bef > 0 && v1 > bef * 1.005 && v1 > sess) { s.pr = 1; recordPop(e.nl, v1, bef); } else s.pr = 0; }
+      } else { s.done = false; s.pr = 0; }
       save(); renderWk(); break;
-    case 'addset': i = +b.dataset.i; var L = A.items[i].sets, lst = L[L.length - 1] || { w: '', r: 10 }; L.push({ w: lst.w, r: lst.r, done: false }); save(); renderWk(); break;
-    case 'delset': i = +b.dataset.i; A.items[i].sets.pop(); save(); renderWk(); break;
+    case 'addset': i = +b.dataset.i; grpRun(A.items, i).forEach(function (k) { var L = A.items[k].sets, lst = L[L.length - 1] || { w: '', r: 10 }; L.push({ w: lst.w, r: lst.r, done: false }); }); save(); renderWk(); break;
+    case 'delset': i = +b.dataset.i; grpRun(A.items, i).forEach(function (k) { if (A.items[k].sets.length > 1) A.items[k].sets.pop(); }); save(); renderWk(); break;
     case 'fav': if (S.fav[b.dataset.x]) delete S.fav[b.dataset.x]; else S.fav[b.dataset.x] = 1; save(); renderWk(); break;
     case 'addex': pickSheet(function (id) { var p = plan(getEx(id)); A.items.push({ x: id, sets: suggest(id, p.sets) }); save(); closeSheet(); renderWk(); }); break;
-    case 'exmenu': i = +b.dataset.i; openSheet('<h2>' + esc(getEx(A.items[i].x).nl) + '</h2><button class="btn full" data-a="swap" data-i="' + i + '">Vervangen door alternatief</button><button class="btn alt full" style="margin-top:8px" data-a="hide" data-i="' + i + '">Nooit meer voorstellen</button><button class="btn bad full" style="margin-top:8px" data-a="rmex" data-i="' + i + '">Uit deze training halen</button>'); break;
+    case 'exmenu': i = +b.dataset.i; var lk = i > 0 && A.items[i].g && A.items[i].g === A.items[i - 1].g;
+      openSheet('<h2>' + esc(getEx(A.items[i].x).nl) + '</h2>' + (lk ? '<button class="btn full" data-a="unlink" data-i="' + i + '">Los maken uit superset/circuit</button>' : (i > 0 ? '<button class="btn full" data-a="link" data-i="' + i + '">⚡ Koppel aan vorige oefening</button>' : '')) + '<button class="btn alt full" style="margin-top:8px" data-a="swap" data-i="' + i + '">Vervangen door alternatief</button><button class="btn alt full" style="margin-top:8px" data-a="hide" data-i="' + i + '">Nooit meer voorstellen</button><button class="btn bad full" style="margin-top:8px" data-a="rmex" data-i="' + i + '">Uit deze training halen</button>'); break;
+    case 'link': i = +b.dataset.i; var gid = A.items[i - 1].g || uid(); A.items[i - 1].g = gid; A.items[i].g = gid; syncRounds(A.items, i); save(); closeSheet(); renderWk(); break;
+    case 'unlink': i = +b.dataset.i; A.items[i].g = ''; save(); closeSheet(); renderWk(); break;
     case 'swap':
       i = +b.dataset.i; var alts = replacements(A.items[i].x).slice(0, 12);
       openSheet('<h2>Alternatieven</h2>' + (alts.length ? alts.map(function (e2) { return '<button class="li pk" data-a="swapto" data-i="' + i + '" data-v="' + e2.id + '"><b>' + esc(e2.nl) + '</b><span class="muted">' + mchips(e2.p) + '</span></button>'; }).join('') : '<div class="muted">Geen alternatieven met jouw materiaal.</div>') + '<button class="btn alt full" style="margin-top:10px" data-a="swapall" data-i="' + i + '">Zelf zoeken</button>'); break;
-    case 'swapto': i = +b.dataset.i; A.items[i] = { x: v, sets: suggest(v, plan(getEx(v)).sets) }; save(); closeSheet(); renderWk(); break;
+    case 'swapto': i = +b.dataset.i; var og = A.items[i].g; A.items[i] = { x: v, g: og, sets: suggest(v, A.items[i].sets.length) }; save(); closeSheet(); renderWk(); break;
     case 'swapall': i = +b.dataset.i; pickSheet(function (id) { A.items[i] = { x: id, sets: suggest(id, plan(getEx(id)).sets) }; save(); closeSheet(); renderWk(); }, { muscle: getEx(A.items[i].x).p[0] }); break;
     case 'hide': i = +b.dataset.i; S.hide[A.items[i].x] = 1; save(); toast('Wordt niet meer voorgesteld'); closeSheet(); break;
     case 'rmex': i = +b.dataset.i; A.items.splice(i, 1); save(); closeSheet(); renderWk(); break;
