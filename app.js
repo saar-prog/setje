@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VER = '1.2.1', KEY = 'setje.v1';
+var VER = '1.3.0', KEY = 'setje.v1';
 var MUS = { ch: 'Borst', ba: 'Rug', sh: 'Schouders', bi: 'Biceps', tr: 'Triceps', qu: 'Quadriceps', ha: 'Hamstrings', gl: 'Billen', ca: 'Kuiten', ab: 'Buik', lb: 'Onderrug' };
 var MORD = ['ch', 'ba', 'sh', 'bi', 'tr', 'ab', 'lb', 'qu', 'ha', 'gl', 'ca'];
 var EQ = { lg: 'Lichaamsgewicht', db: 'Dumbbells', bb: 'Barbell en rek', bk: 'Bank', kb: 'Kettlebell', bd: 'Weerstandsbanden', pu: 'Optrekstang', ca: 'Kabelmachine', ma: 'Machines (ook Smith)' };
@@ -12,27 +12,41 @@ var FOCUS = [['auto', 'Automatisch (aanbevolen)', null], ['upper', 'Bovenlichaam
 var LIB = [
 'Push Up|Opdrukken|ch|tr,sh,ab|lg|c|b', 'Incline Push Up|Opdrukken, handen verhoogd|ch|tr,sh|lg,bk|c|b', 'Dumbbell Bench Press|Dumbbell bankdrukken|ch|tr,sh|db,bk|c|w', 'Dumbbell Incline Bench Press|Dumbbell schuin bankdrukken|ch|sh,tr|db,bk|c|w',
 'Dumbbell Floor Press|Dumbbell vloerpers|ch|tr|db|c|w', 'Barbell Bench Press|Bankdrukken (barbell)|ch|tr,sh|bb,bk|c|w', 'Barbell Incline Bench Press|Schuin bankdrukken (barbell)|ch|sh,tr|bb,bk|c|w', 'Close-Grip Bench Press|Bankdrukken, smalle greep|tr|ch,sh|bb,bk|c|w',
-'Dumbbell Fly|Dumbbell flyes|ch|sh|db,bk|i|w', 'Cable Crossover/Cable Fly|Kabel crossover|ch||ca|i|w', 'Chest Press Machine/Machine Chest Press|Borstpers machine|ch|tr,sh|ma|c|w', 'Pec Deck|Pec deck|ch||ma|i|w', 'Smith Machine Bench Press|Bankdrukken Smith machine|ch|tr,sh|ma|c|w',
+'Dumbbell Fly|Dumbbell flyes|ch|sh|db,bk|i|w', 'Cable Crossover/Cable Fly/Low Cable Chest Fly|Kabel crossover|ch||ca|i|w', 'Chest Press Machine/Machine Chest Press/Machine Bench Press|Borstpers machine|ch|tr,sh|ma|c|w', 'Pec Deck|Pec deck|ch||ma|i|w', 'Smith Machine Bench Press|Bankdrukken Smith machine|ch|tr,sh|ma|c|w',
 'Pull Up|Optrekken|ba|bi|pu|c|b', 'Chin Up|Chin-ups|ba|bi|pu|c|b', 'Assisted Pull Up|Geassisteerd optrekken|ba|bi|ma|c|a', 'Loop Band Pull Up|Optrekken met band|ba|bi|pu,bd|c|b', 'Loop Band Chin Up|Chin-up met band|ba|bi|pu,bd|c|b',
-'Lat Pulldown|Lat pulldown|ba|bi|ca|c|w', 'Cable Row|Kabelroeien zittend|ba|bi,sh|ca|c|w', 'Dumbbell Row|Dumbbell roeien|ba|bi|db|c|w', 'Shotgun Row|Shotgun row|ba|bi|ca|c|w', 'Bent Over Barbell Row|Barbell roeien voorovergebogen|ba|bi,lb|bb|c|w',
+'Lat Pulldown/Wide Grip Lat Pulldown/V-Bar Pulldown|Lat pulldown|ba|bi|ca|c|w', 'Cable Row|Kabelroeien zittend|ba|bi,sh|ca|c|w', 'Dumbbell Row|Dumbbell roeien|ba|bi|db|c|w', 'Shotgun Row|Shotgun row|ba|bi|ca|c|w', 'Bent Over Barbell Row|Barbell roeien voorovergebogen|ba|bi,lb|bb|c|w',
 'Reverse Grip Barbell Bent Over Row|Barbell roeien, onderhandse greep|ba|bi,lb|bb|c|w', 'Smith Machine Bent Over Row|Roeien Smith machine|ba|bi|ma|c|w', 'Machine Row/Seated Machine Row|Roeimachine|ba|bi|ma|c|w', 'Cable Face Pull|Face pull|sh|ba|ca|i|w',
 'Dumbbell Rear Delt Raise|Achterste schouder raise (dumbbell)|sh|ba|db|i|w', 'Dumbbell Shrug|Shrugs (dumbbell)|ba|sh|db|i|w', 'Straight Arm Pulldown|Straight-arm pulldown|ba||ca|i|w',
-'Dumbbell Shoulder Press|Dumbbell schouderpers|sh|tr|db|c|w', 'Barbell Shoulder Press/Barbell Overhead Press|Schouderpers (barbell)|sh|tr|bb|c|w', 'Machine Shoulder Press|Schouderpers machine|sh|tr|ma|c|w', 'Dumbbell Lateral Raise|Zijwaartse raise (dumbbell)|sh||db|i|w',
-'Cable Lateral Raise|Zijwaartse raise (kabel)|sh||ca|i|w', 'Dumbbell Front Raise|Front raise (dumbbell)|sh||db|i|w', 'Pike Push Up|Pike push-up|sh|tr,ch|lg|c|b', 'Arnold Press|Arnold press|sh|tr|db|c|w', 'Loop Band Lateral Raise|Zijwaartse raise met band|sh||bd|i|b',
+'Dumbbell Shoulder Press/Standing Dumbbell Shoulder Press/Seated Dumbbell Front Press/Dumbbell Standing Front Press|Dumbbell schouderpers|sh|tr|db|c|w', 'Barbell Shoulder Press/Barbell Overhead Press|Schouderpers (barbell)|sh|tr|bb|c|w', 'Machine Shoulder Press|Schouderpers machine|sh|tr|ma|c|w', 'Dumbbell Lateral Raise|Zijwaartse raise (dumbbell)|sh||db|i|w',
+'Cable Lateral Raise|Zijwaartse raise (kabel)|sh||ca|i|w', 'Dumbbell Front Raise|Front raise (dumbbell)|sh||db|i|w', 'Pike Push Up|Pike push-up|sh|tr,ch|lg|c|b', 'Arnold Press/Arnold Dumbbell Press|Arnold press|sh|tr|db|c|w', 'Loop Band Lateral Raise|Zijwaartse raise met band|sh||bd|i|b',
 'Dumbbell Bicep Curl|Dumbbell curl|bi||db|i|w', 'Hammer Curls|Hamercurl|bi||db|i|w', 'Cross Body Hammer Curls|Cross-body hamercurl|bi||db|i|w', 'EZ-Bar Curl|Curl met EZ-stang|bi||bb|i|w', 'Barbell Curl|Barbell curl|bi||bb|i|w',
 'Cable Bicep Curl|Kabel curl|bi||ca|i|w', 'Single Arm Preacher Curl|Preacher curl, een arm|bi||db,bk|i|w', 'Incline Dumbbell Curl|Schuine dumbbell curl|bi||db,bk|i|w',
 'Cable Tricep Pushdown|Triceps pushdown|tr||ca|i|w', 'Cable Rope Overhead Triceps Extension|Triceps extension boven hoofd (kabel)|tr||ca|i|w', 'Cable Rope Tricep Extension|Triceps extension met touw|tr||ca|i|w', 'Dumbbell Skullcrusher|Skullcrusher (dumbbell)|tr||db,bk|i|w',
 'Skullcrusher|Skullcrusher (barbell)|tr||bb,bk|i|w', 'Dumbbell Overhead Triceps Extension|Triceps extension boven hoofd (dumbbell)|tr||db|i|w', 'Bench Dip|Dips op bank|tr|ch,sh|bk|c|b', 'Diamond Push Up|Diamant-opdrukken|tr|ch|lg|c|b',
-'Back Squat|Squat (barbell)|qu|gl,ha,lb|bb|c|w', 'Front Squat|Front squat|qu|gl|bb|c|w', 'Bodyweight Squat|Squat (lichaamsgewicht)|qu|gl,ha|lg|c|b', 'Dumbbell Goblet Squat|Goblet squat (dumbbell)|qu|gl|db|c|w', 'Kettlebell Goblet Squat|Goblet squat (kettlebell)|qu|gl|kb|c|w',
+'Back Squat|Squat (barbell)|qu|gl,ha,lb|bb|c|w', 'Front Squat|Front squat|qu|gl|bb|c|w', 'Bodyweight Squat/Air Squats|Squat (lichaamsgewicht)|qu|gl,ha|lg|c|b', 'Dumbbell Goblet Squat|Goblet squat (dumbbell)|qu|gl|db|c|w', 'Kettlebell Goblet Squat|Goblet squat (kettlebell)|qu|gl|kb|c|w',
 'Dumbbell Bulgarian Split Squat|Bulgaarse split squat|qu|gl,ha|db,bk|c|w', 'Dumbbell Sumo Squat|Sumo squat (dumbbell)|qu|gl,ha|db|c|w', 'Dumbbell Lunge|Lunges (dumbbell)|qu|gl,ha|db|c|w', 'Dumbbell Deficit Reverse Lunge|Reverse lunge (dumbbell)|qu|gl,ha|db|c|w',
 'Dumbbell Curtsy Lunge|Curtsy lunge (dumbbell)|gl|qu|db|c|w', 'Lunge|Lunges (lichaamsgewicht)|qu|gl,ha|lg|c|b', 'Dumbbell Step Up|Step-ups (dumbbell)|qu|gl|db,bk|c|w', 'Leg Press|Beenpers|qu|gl,ha|ma|c|w', 'Leg Extension|Beenextensie|qu||ma|i|w', 'Smith Machine Squat|Squat Smith machine|qu|gl,ha|ma|c|w',
 'Romanian Deadlift|Romanian deadlift (barbell)|ha|gl,lb|bb|c|w', 'Dumbbell Romanian Deadlift|Romanian deadlift (dumbbell)|ha|gl,lb|db|c|w', 'Deadlift|Deadlift|ha|gl,lb,ba|bb|c|w', 'Sumo Deadlift|Sumo deadlift|gl|ha,qu,lb|bb|c|w',
-'Lying Hamstrings Curl|Liggende beencurl|ha||ma|i|w', 'Seated Leg Curl|Zittende beencurl|ha||ma|i|w', 'Good Morning|Good morning|ha|gl,lb|bb|c|w', 'Dumbbell Single Leg Romanian Deadlift|Romanian deadlift op een been|ha|gl|db|c|w', 'Kettlebell Swing|Kettlebell swing|gl|ha,lb|kb|c|w',
+'Lying Hamstrings Curl|Liggende beencurl|ha||ma|i|w', 'Seated Leg Curl|Zittende beencurl|ha||ma|i|w', 'Good Morning/Stiff-Legged Barbell Good Morning|Good morning|ha|gl,lb|bb|c|w', 'Dumbbell Single Leg Romanian Deadlift|Romanian deadlift op een been|ha|gl|db|c|w', 'Kettlebell Swing|Kettlebell swing|gl|ha,lb|kb|c|w',
 'Smith Machine Glute Bridge|Glute bridge Smith machine|gl|ha|ma|c|w', 'Barbell Hip Thrust|Hip thrust (barbell)|gl|ha|bb,bk|c|w', 'Dumbbell Hip Thrust|Hip thrust (dumbbell)|gl|ha|db,bk|c|w', 'Glute Bridge|Glute bridge|gl|ha|lg|c|b',
 'Cable Hip Extension|Kabel heupextensie|gl||ca|i|w', 'Cable Hip Abduction|Kabel heupabductie|gl||ca|i|w', 'Hip Abduction Machine|Abductormachine|gl||ma|i|w',
 'Standing Dumbbell Calf Raise|Kuitheffen (dumbbell)|ca||db|i|w', 'Calf Raise|Kuitheffen|ca||lg|i|b', 'Seated Calf Raise|Zittend kuitheffen|ca||ma|i|w',
-'Plank|Plank|ab|lb|lg|i|s', 'Crunch|Crunch|ab||lg|i|b', 'Cable Crunch|Kabel crunch|ab||ca|i|w', 'Hanging Knee Raise|Hangend knieheffen|ab||pu|i|b', 'Hanging Leg Raise|Hangend beenheffen|ab||pu|i|b', 'Leg Raise|Beenheffen liggend|ab||lg|i|b',
-'Dead Bug|Dead bug|ab||lg|i|b', 'Cable Wood Chop/Kneeling Cable Wood Chop/Standing Wood choppers|Kabel wood chop|ab|ba,sh|ca|i|w', 'Pallof Press|Pallof press|ab|sh|ca|i|w', 'Reverse Lunge|Reverse lunge|qu|gl,ha|lg|c|b', 'Side Lunge|Zijwaartse lunge|qu|gl|lg|c|b', 'Hip Thrust|Hip thrust|gl|ha|bb,bk|c|w', 'Back Extensions|Rugextensie (meerdere)|lb|gl,ha|lg|i|b', 'Dumbbell Side Bend|Zijwaartse buiging (dumbbell)|ab||db|i|w', 'Russian Twist|Russian twist|ab||lg|i|b',
+'Plank|Plank|ab|lb|lg|i|s', 'Crunch/Crunches/Decline Crunch/Bicycle Crunch/Reverse Crunch/Tuck Crunch|Crunch|ab||lg|i|b', 'Cable Crunch|Kabel crunch|ab||ca|i|w', 'Hanging Knee Raise|Hangend knieheffen|ab||pu|i|b', 'Hanging Leg Raise|Hangend beenheffen|ab||pu|i|b', 'Leg Raise|Beenheffen liggend|ab||lg|i|b',
+'Dead Bug|Dead bug|ab||lg|i|b', 'Banded Kickbacks|Kickbacks met band|gl||bd|i|b', 'Loop Band Bent Over Row|Roeien met band|ba|bi,lb|bd|c|b', 'Single Leg Romanian Deadlift|Romanian deadlift op een been|ha|gl,lb|db|c|w', 'Dumbbell Back Fly/Dumbbell Bent Over Reverse Fly|Achterste schouder fly (dumbbell)|sh|ba|db|i|w',
+'Cable Hip Adduction|Kabel heupadductie|gl||ca|i|w', 'Dumbbell Incline Fly|Schuine flyes (dumbbell)|ch|sh|db,bk|i|w', 'Plank Shoulder Taps|Plank shoulder taps|ab|sh|lg|i|b', 'Frog Pump|Frog pump|gl||lg|i|b', 'Dumbbell Wide Curls|Brede curl (dumbbell)|bi||db|i|w',
+'Plank With Dumbbell Pull Through|Plank pull-through (dumbbell)|ab|ba|db|i|b', 'Bulgarian Split Squat|Bulgaarse split squat (lichaamsgewicht)|qu|gl,ha|lg,bk|c|b', 'Kettlebell Sumo Squat|Sumo squat (kettlebell)|qu|gl|kb|c|w', 'Dumbbell No Money Curls|No-money curls|bi|sh|db|i|w',
+'Dumbbell Stiff Legged Deadlift|Stijfbenige deadlift (dumbbell)|ha|gl,lb|db|c|w', 'Dumbbell Tricep Extension/Single Arm Dumbbell Tricep Extension|Triceps extension (dumbbell)|tr||db|i|w', 'Machine Hip Abductor|Abductormachine|gl||ma|i|w', 'Machine Hip Adductor|Adductormachine|gl||ma|i|w',
+'Single Leg Hip Thrust|Hip thrust op een been|gl|ha|lg,bk|c|b', 'Barbell Step Up|Step-ups (barbell)|qu|gl|bb,bk|c|w', 'Dumbbell Bent Over Row|Roeien voorovergebogen (dumbbell)|ba|bi,lb|db|c|w', 'Barbell Lunge|Lunges (barbell)|qu|gl,ha|bb|c|w',
+'Negative Pull Up|Negatieve pull-up|ba|bi|pu|c|b', 'Concentration Curl|Concentratiecurl|bi||db|i|w', 'Sumo Squat|Sumo squat|qu|gl|lg|c|b', 'Dumbbell Hanging Lateral Raise|Zijwaartse raise hangend (dumbbell)|sh||db|i|w', 'Inverted Row|Inverted row|ba|bi|bb|c|b',
+'Deficit Reverse Lunge|Deficit reverse lunge|qu|gl|lg,bk|c|b', 'Dumbbell Squat|Squat (dumbbell)|qu|gl|db|c|w', 'Incline Dumbbell Row|Schuin roeien (dumbbell)|ba|bi|db,bk|c|w', 'Dumbbell Lateral Raise To Front Raise|Zij- en front raise (dumbbell)|sh||db|i|w',
+'Handle Band Bicep Curl|Curl met band|bi||bd|i|b', 'Handle Band Rear Deltoid Fly|Achterste schouder fly met band|sh|ba|bd|i|b', 'Side Plank Lift|Side plank lift|ab||lg|i|b', 'Dumbbell Preacher Curls|Preacher curl (dumbbell)|bi||db,bk|i|w',
+'Upright Row|Upright row (barbell)|sh|ba|bb|i|w', 'Dumbbell Upright Row|Upright row (dumbbell)|sh|ba|db|i|w', 'Standing Barbell Calf Raise|Kuitheffen staand (barbell)|ca||bb|i|w', 'Standing Kettlebell Calf Raise|Kuitheffen staand (kettlebell)|ca||kb|i|w',
+'Decline Sit Up/Sit Up|Sit-up|ab||bk|i|b', 'Single Arm Cable Row|Kabelroeien een arm|ba|bi|ca|c|w', 'Single Arm Lat Pulldown|Lat pulldown een arm|ba|bi|ca|c|w', 'Kettlebell Suitcase Deadlift|Suitcase deadlift (kettlebell)|ha|gl,lb,ab|kb|c|w',
+'Smith Machine Calf Raise|Kuitheffen Smith machine|ca||ma|i|w', 'Loop Band Seated Shoulder Press|Schouderpers met band|sh|tr|bd|c|b', 'Side Plank Clam Lifts|Clam lifts|gl||lg|i|b', 'Reverse Barbell Curl/EZ-Bar Reverse Grip Curl|Reverse curl|bi||bb|i|w',
+'EZ-Bar Overhead Tricep Extension|Triceps extension boven hoofd (EZ-stang)|tr||bb|i|w', 'Dumbbell Kickbacks|Triceps kickback (dumbbell)|tr||db|i|w', 'Ring Hamstring Curl|Hamstring curl met ringen|ha|gl|lg|i|b', 'Tibialis Raise|Tibialis raise|ca||lg|i|b',
+'Dumbbell Push Press|Push press (dumbbell)|sh|tr|db|c|w', 'Cable Rdl|Kabel RDL|ha|gl|ca|c|w', 'Smith Machine Incline Bench Press|Schuin bankdrukken Smith machine|ch|sh,tr|ma|c|w', 'Renegade Row|Renegade row|ba|ab,bi|db|c|w', 'Ring Row|Roeien met ringen|ba|bi|lg|c|b',
+'TRX Bodysaw|Bodysaw|ab||lg|i|b', 'Leg Pull-In|Leg pull-in|ab||lg|i|b', 'Gorilla Rows|Gorilla rows|ba|bi|kb|c|w', 'Front Plate Raise|Front raise (schijf)|sh||bb|i|w', 'Single Leg Leg Extension|Beenextensie een been|qu||ma|i|w',
+ 'Cable Wood Chop/Kneeling Cable Wood Chop/Standing Wood choppers|Kabel wood chop|ab|ba,sh|ca|i|w', 'Pallof Press|Pallof press|ab|sh|ca|i|w', 'Reverse Lunge|Reverse lunge|qu|gl,ha|lg|c|b', 'Side Lunge|Zijwaartse lunge|qu|gl|lg|c|b', 'Hip Thrust|Hip thrust|gl|ha|bb,bk|c|w', 'Back Extensions|Rugextensie (meerdere)|lb|gl,ha|lg|i|b', 'Dumbbell Side Bend|Zijwaartse buiging (dumbbell)|ab||db|i|w', 'Russian Twist|Russian twist|ab||lg|i|b',
 'Incline Back Extension|Rugextensie (schuin bankje)|lb|gl,ha|ma|i|w', 'Back Extension Glute bias|Rugextensie, billen-focus|gl|lb,ha|ma|i|w', 'Back Extension|Rugextensie|lb|gl,ha|lg|i|b', 'Superman|Superman|lb|gl|lg|i|b'
 ];
 var EX = {}, ALIAS = {};
@@ -46,11 +60,27 @@ function getEx(id) { return EX[id] || { id: id, en: id, nl: id, p: [], s: [], eq
 
 /* ---------- opslag ---------- */
 var S;
-function blank() { return { v: 1, profile: { kg: 0, goal: 'af', exp: 'mid', equip: EQALL.slice(), min: 45, week: 3 }, wk: [], active: null, fav: {}, hide: {}, custom: [], body: [], setup: false, routines: [] }; }
+function blank() { return { v: 1, profile: { kg: 0, goal: 'af', exp: 'mid', equip: EQALL.slice(), min: 45, week: 3 }, wk: [], active: null, fav: {}, hide: {}, custom: [], body: [], setup: false, routines: [], ov: {} }; }
 function load() {
   try { S = JSON.parse(localStorage.getItem(KEY)) || blank(); } catch (e) { S = blank(); }
   var b = blank(); Object.keys(b).forEach(function (k) { if (S[k] === undefined) S[k] = b[k]; });
-  S.custom.forEach(function (c) { EX[c.id] = c; });
+  S.ov = S.ov || {};
+  var keep = [], mapTo = {};
+  S.custom.forEach(function (c) {
+    var al = c.guess ? ALIAS[String(c.en).toLowerCase().trim()] : null;
+    if (al) { mapTo[c.id] = al; return; }
+    if (c.guess && !S.ov[c.id]) { var g = guessEx(c.en); c.p = g.p; c.s = g.s; c.eq = g.eq; c.t = g.t; c.k = g.k; c.nl = g.nl; }
+    if (EX[c.id] && !c.guess) c.id = c.id; keep.push(c);
+  });
+  S.custom = keep;
+  if (Object.keys(mapTo).length) {
+    S.wk.forEach(function (w) { (w.items || []).forEach(function (it) { if (mapTo[it.x]) it.x = mapTo[it.x]; }); });
+    [S.fav, S.hide].forEach(function (o) { Object.keys(mapTo).forEach(function (k) { if (o[k]) { o[mapTo[k]] = 1; delete o[k]; } }); });
+    (S.routines || []).forEach(function (r) { r.items = r.items.map(function (x) { return mapTo[x] || x; }); });
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  }
+  S.custom.forEach(function (c) { if (!EX[c.id] || c.custom) EX[c.id] = c; });
+  Object.keys(S.ov).forEach(function (id) { if (EX[id]) { EX[id].p = S.ov[id].p; EX[id].s = S.ov[id].s; } });
 }
 var saveT;
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Opslaan lukt niet (opslag vol?)'); } }
@@ -240,26 +270,25 @@ function parseCSV(t) {
   if (f || row.length) { row.push(f); rows.push(row); }
   return rows;
 }
-var SKIPRX = /hip flow|inchworm|hip hinge|halo|around the|walkout|activation|shoulder squeeze|scapular|sweep|pvc|suitcase march|farmer|stretch|circle|cat cow|rotation|opener|pull apart|mobility|walking|running|jog|cycling|bike|treadmill|elliptical|stair|rowing machine|leg swing|arm swing|foam|jumping jack|burpee|jump rope/i;
+var SKIPRX = /mountain climber|bird dog|bear crawl|prone w|butt kick|scissor|cycles|toe touch|leg crossover|reverse leg|hip flow|inchworm|hip hinge|halo|around the|walkout|activation|shoulder squeeze|scapular|sweep|pvc|suitcase march|farmer|stretch|circle|cat cow|rotation|opener|pull apart|mobility|walking|running|jog|cycling|bike|treadmill|elliptical|stair|rowing machine|leg swing|arm swing|foam|jumping jack|burpee|jump rope/i;
+function cleanName(en) { return en.replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim(); }
 function guessEx(en) {
-  var s = en.toLowerCase(), p = [], sec = [], eq = ['lg'], t = 'i', k = 'w';
-  if (/dumbbell|db /.test(s)) eq = ['db']; else if (/barbell|ez-bar|deadlift|back squat|front squat|hip thrust/.test(s)) eq = ['bb']; else if (/cable/.test(s)) eq = ['ca']; else if (/machine|smith|leg press|leg curl|leg extension|lying|seated|pec deck|assisted/.test(s)) eq = ['ma']; else if (/kettlebell/.test(s)) eq = ['kb']; else if (/band/.test(s)) eq = ['bd'];
-  if (/tibialis/.test(s)) p = ['ca'];
-  else if (/back fly|rear delt|reverse fly|upright row|push press|front press|standing .*press|seated .*press|shoulder press|half kneeling/.test(s)) { p = ['sh']; t = /fly|rear|upright/.test(s) ? 'i' : 'c'; }
-  else if (/squat|lunge|leg press|leg extension|step up|split squat/.test(s)) { p = ['qu']; sec = ['gl']; t = 'c'; }
-  else if (/romanian|rdl|deadlift|good morning|hamstring|leg curl/.test(s)) { p = ['ha']; sec = ['gl', 'lb']; t = /curl/.test(s) ? 'i' : 'c'; }
-  else if (/hip thrust|glute|bridge|hip abduction|hip adduction|hip extension|kickback|curtsy|frog pump|banded/.test(s)) { p = ['gl']; }
-  else if (/calf/.test(s)) p = ['ca'];
-  else if (/back extension|superman|hyperextension/.test(s)) p = ['lb'];
-  else if (/crunch|plank|leg raise|knee raise|side bend|twist|sit up|dead bug|ab /.test(s)) p = ['ab'];
-  else if (/tricep|skull|pushdown|dip|close-grip|close grip|diamond/.test(s)) { p = ['tr']; t = /dip|close|diamond/.test(s) ? 'c' : 'i'; }
-  else if (/curl/.test(s)) p = ['bi'];
-  else if (/bench|chest|push up|push-up|fly|pec|crossover/.test(s)) { p = ['ch']; sec = ['tr', 'sh']; t = /fly|pec|crossover/.test(s) ? 'i' : 'c'; }
-  else if (/row|pull|chin|pulldown|lat |shrug|face pull/.test(s)) { p = ['ba']; sec = ['bi']; t = /face|shrug/.test(s) ? 'i' : 'c'; }
-  else if (/shoulder|raise|overhead press|arnold|military|delt/.test(s)) { p = ['sh']; t = /raise|delt/.test(s) ? 'i' : 'c'; }
-  if (/push up|pull up|chin up|dip|crunch|raise$|leg raise|plank|squat$/.test(s) && eq[0] === 'lg') k = 'b';
-  if (/plank/.test(s)) k = 's';
-  return { id: slug(en), en: en, nl: en, p: p, s: sec, eq: eq, t: t, k: k, custom: 1, guess: 1 };
+  var s = cleanName(en).toLowerCase(), p = [], sec = [], eq = ['lg'], t = 'i', k = 'w';
+  if (/\bband\b/.test(s)) eq = ['bd']; else if (/dumbbell/.test(s)) eq = ['db']; else if (/barbell|ez-bar|deadlift|back squat|front squat/.test(s)) eq = ['bb']; else if (/\bcable\b/.test(s)) eq = ['ca']; else if (/\bmachine\b|smith|leg press|leg curl|leg extension|\blying\b|seated leg|pec deck|assisted/.test(s)) eq = ['ma']; else if (/kettlebell/.test(s)) eq = ['kb'];
+  if (/\bcalf\b|tibialis/.test(s)) p = ['ca'];
+  else if (/\b(crunch|crunches|plank|sit up|knee raise|leg raise|side bend|twist|dead bug|bodysaw|pull-in|wood chop|pallof|v-up)\b/.test(s)) p = ['ab'];
+  else if (/back extension|hyperextension|superman/.test(s)) p = ['lb'];
+  else if (/\b(shoulder|lateral raise|front raise|rear delt|rear deltoid|reverse fly|back fly|upright row|push press|front press|arnold|delt|deltoid)\b/.test(s)) { p = ['sh']; t = /raise|fly|upright/.test(s) ? 'i' : 'c'; }
+  else if (/tricep|skullcrusher|pushdown|\bdips?\b|close.grip|diamond|dumbbell kickback/.test(s)) { p = ['tr']; t = /dip|close|diamond/.test(s) ? 'c' : 'i'; }
+  else if (/hip thrust|glute|bridge|abduct|adduct|clam|curtsy|frog pump|banded kickback|cable kickback|kickback/.test(s)) { p = ['gl']; t = /thrust|bridge/.test(s) ? 'c' : 'i'; }
+  else if (/hamstring|leg curl|\brdl\b|romanian|stiff|deadlift|good morning/.test(s)) { p = ['ha']; sec = ['gl', 'lb']; t = /curl/.test(s) ? 'i' : 'c'; }
+  else if (/squat|lunge|leg press|leg extension|step up/.test(s)) { p = ['qu']; sec = ['gl']; t = /extension/.test(s) ? 'i' : 'c'; }
+  else if (/bench|chest|push up|push-up|\bpec\b|\bfly\b|crossover/.test(s)) { p = ['ch']; sec = ['tr', 'sh']; t = /fly|pec|crossover/.test(s) ? 'i' : 'c'; }
+  else if (/\b(row|rows|pull up|chin up|pulldown|lat|shrug|face pull|pullover)\b/.test(s)) { p = ['ba']; sec = ['bi']; t = /face|shrug/.test(s) ? 'i' : 'c'; }
+  else if (/\bcurls?\b/.test(s)) p = ['bi'];
+  if (/push up|pull up|chin up|\bdips?\b|crunch|plank|sit up|knee raise|leg raise/.test(s) && eq[0] === 'lg') k = 'b';
+  if (eq[0] === 'bd' || (eq[0] === 'lg' && /squat|lunge|bridge|thrust|pump/.test(s))) k = 'b';
+  return { id: slug(en), en: en, nl: cleanName(en), p: p, s: sec, eq: eq, t: t, k: k, custom: 1, guess: 1 };
 }
 function importCSV(text) {
   var rows = parseCSV(text); if (rows.length < 2) return { err: 'Leeg bestand' };
@@ -376,7 +405,7 @@ function weekStrip() {
 function routineCard(r) {
   var ms = {}; r.items.forEach(function (x) { getEx(x).p.forEach(function (m) { ms[m] = 1; }); });
   var first = r.items[0];
-  return '<div class="rcard"><button class="rmain" data-a="rtstart" data-id="' + r.id + '">' + (first ? thumb(first, 1) : '') + '<b>' + esc(r.name) + '</b><span class="muted">' + r.items.length + ' oefeningen' + ((r.g || []).some(function (x) { return x; }) ? ' · ⚡' : '') + '</span></button><button class="wbtn" data-a="rtedit" data-id="' + r.id + '" aria-label="Aanpassen">⋯</button></div>';
+  return '<div class="rcard"><button class="rmain" data-a="rtview" data-id="' + r.id + '">' + (first ? thumb(first, 1) : '') + '<b>' + esc(r.name) + '</b><span class="muted">' + r.items.length + ' oefeningen' + ((r.g || []).some(function (x) { return x; }) ? ' · ⚡' : '') + '</span></button><button class="wbtn" data-a="rtedit" data-id="' + r.id + '" aria-label="Aanpassen">⋯</button></div>';
 }
 
 /* ---------- schermen ---------- */
@@ -563,7 +592,7 @@ function renderWk() {
         (e.k === 's' ? '<span></span>' : '<input class="inp" inputmode="decimal" data-i="' + i + '" data-j="' + j + '" data-f="w" value="' + (s.w === '' || s.w == null ? '' : fmtW(s.w)) + '" aria-label="Gewicht">') +
         '<input class="inp" inputmode="numeric" data-i="' + i + '" data-j="' + j + '" data-f="r" value="' + (s.r || '') + '" aria-label="Herhalingen"><button class="ck' + (s.done ? ' on' : '') + '" data-a="chk" data-i="' + i + '" data-j="' + j + '" aria-label="Klaar">✓</button></div>';
     });
-    h += '<div class="row" style="margin-top:6px"><button class="btn alt sm grow" data-a="addset" data-i="' + i + '">+ Set</button>' + (it.sets.length > 1 ? '<button class="btn alt sm grow" data-a="delset" data-i="' + i + '">− Set</button>' : '') + '</div></div>';
+    h += '<div class="row" style="margin-top:6px"><button class="btn alt sm grow" data-a="addset" data-i="' + i + '">+ Set</button>' + (i > 0 && !(it.g && it.g === A.items[i - 1].g) ? '<button class="btn alt sm grow" data-a="link" data-i="' + i + '">⚡ Superset met vorige</button>' : '') + (it.sets.length > 1 ? '<button class="btn alt sm grow" data-a="delset" data-i="' + i + '">− Set</button>' : '') + '</div></div>';
     if (last) h += '</div>';
   });
   h += '<button class="btn alt full" data-a="addex">+ Oefening toevoegen</button><div style="height:110px"></div></div><div class="rest" id="rest" hidden></div>';
@@ -642,6 +671,17 @@ function startRoutine(r) {
   startActive({ name: r.name, items: r.items.map(function (x, i) { return { x: x, g: (r.g && r.g[i]) || '', sets: suggest(x, plan(getEx(x)).sets) }; }) });
 }
 
+var ms = null;
+function muscleSheet(id) {
+  var e = getEx(id); ms = { id: id, p: e.p.slice(), s: e.s.slice() };
+  drawMuscles();
+}
+function drawMuscles() {
+  var e = getEx(ms.id);
+  function row(k) { return '<div class="chips">' + MORD.map(function (m) { return '<button class="chip' + (ms[k].indexOf(m) > -1 ? ' on' : '') + '" data-a="mtog" data-k="' + k + '" data-m="' + m + '">' + MUS[m] + '</button>'; }).join('') + '</div>'; }
+  openSheet('<h2>' + esc(e.nl) + '</h2><label class="lbl">Hoofdspieren (wat je vooral traint)</label>' + row('p') + '<label class="lbl">Hulpspieren</label>' + row('s') + '<button class="btn full" style="margin-top:12px" data-a="msave">Opslaan</button>');
+}
+
 /* ---------- acties ---------- */
 function act(a, b, ev) {
   var D, i, j, A = S.active, v = b.dataset.v;
@@ -649,7 +689,16 @@ function act(a, b, ev) {
     case 'own': startActive({ name: 'Eigen training', items: [] }); act('addex', b); break;
     case 'rtnew': rb = { id: uid(), name: '', items: [], g: [], isNew: true }; rbSheet(); break;
     case 'rtedit': var r1 = S.routines.filter(function (r) { return r.id === b.dataset.id; })[0]; if (r1) { rb = { id: r1.id, name: r1.name, items: r1.items.slice(), g: (r1.g || r1.items.map(function () { return ''; })).slice() }; rbSheet(); } break;
-    case 'rtstart': var r2 = S.routines.filter(function (r) { return r.id === b.dataset.id; })[0]; if (r2) startRoutine(r2); break;
+    case 'rtview':
+      var r3 = S.routines.filter(function (r) { return r.id === b.dataset.id; })[0]; if (!r3) break;
+      var hv = '<h2>' + esc(r3.name) + '</h2>';
+      r3.items.forEach(function (x, ix) {
+        var lkd = ix > 0 && r3.g && r3.g[ix] && r3.g[ix] === r3.g[ix - 1], P3 = plan(getEx(x));
+        hv += '<div class="li' + (lkd ? ' lkd' : '') + '"><div class="row">' + thumb(x, 1) + '<div><b>' + esc(getEx(x).nl) + '</b><div class="muted">' + mchips(getEx(x).p) + (lkd ? ' · ⚡ superset' : '') + '</div></div></div><span class="muted">' + P3.sets + '×' + P3.lo + (P3.hi > P3.lo ? '–' + P3.hi : '') + '</span></div>';
+      });
+      hv += '<div class="row" style="margin-top:12px"><button class="btn alt grow" data-a="rtedit" data-id="' + r3.id + '">Aanpassen</button><button class="btn grow" data-a="rtstart" data-id="' + r3.id + '">Start</button></div>';
+      openSheet(hv); break;
+    case 'rtstart': var r2 = S.routines.filter(function (r) { return r.id === b.dataset.id; })[0]; if (r2) { closeSheet(); startRoutine(r2); } break;
     case 'rbup': i = +b.dataset.i; if (i > 0) { rb.name = $('rbn').value; var t1 = rb.items[i - 1], tg = rb.g[i - 1]; rb.items[i - 1] = rb.items[i]; rb.items[i] = t1; rb.g[i - 1] = rb.g[i]; rb.g[i] = tg; rbSheet(); } break;
     case 'rblink': i = +b.dataset.i; rb.name = $('rbn').value; if (rb.g[i] && rb.g[i] === rb.g[i - 1]) rb.g[i] = ''; else { var id2 = rb.g[i - 1] || uid(); rb.g[i - 1] = id2; rb.g[i] = id2; } rbSheet(); break;
     case 'rbrm': rb.name = $('rbn').value; rb.items.splice(+b.dataset.i, 1); rb.g.splice(+b.dataset.i, 1); rbSheet(); break;
@@ -712,9 +761,12 @@ function act(a, b, ev) {
     case 'fav': if (S.fav[b.dataset.x]) delete S.fav[b.dataset.x]; else S.fav[b.dataset.x] = 1; save(); renderWk(); break;
     case 'addex': pickSheet(function (id) { var p = plan(getEx(id)); A.items.push({ x: id, sets: suggest(id, p.sets) }); save(); closeSheet(); renderWk(); }); break;
     case 'exmenu': i = +b.dataset.i; var lk = i > 0 && A.items[i].g && A.items[i].g === A.items[i - 1].g;
-      openSheet('<h2>' + esc(getEx(A.items[i].x).nl) + '</h2>' + (lk ? '<button class="btn full" data-a="unlink" data-i="' + i + '">Los maken uit superset/circuit</button>' : (i > 0 ? '<button class="btn full" data-a="link" data-i="' + i + '">⚡ Koppel aan vorige oefening</button>' : '')) + '<button class="btn alt full" style="margin-top:8px" data-a="swap" data-i="' + i + '">Vervangen door alternatief</button><button class="btn alt full" style="margin-top:8px" data-a="hide" data-i="' + i + '">Nooit meer voorstellen</button><button class="btn bad full" style="margin-top:8px" data-a="rmex" data-i="' + i + '">Uit deze training halen</button>'); break;
+      openSheet('<h2>' + esc(getEx(A.items[i].x).nl) + '</h2>' + (lk ? '<button class="btn full" data-a="unlink" data-i="' + i + '">Los maken uit superset/circuit</button>' : (i > 0 ? '<button class="btn full" data-a="link" data-i="' + i + '">⚡ Koppel aan vorige oefening</button>' : '')) + '<button class="btn alt full" style="margin-top:8px" data-a="swap" data-i="' + i + '">Vervangen door alternatief</button><button class="btn alt full" style="margin-top:8px" data-a="muscles" data-i="' + i + '">Spiergroepen aanpassen</button><button class="btn alt full" style="margin-top:8px" data-a="hide" data-i="' + i + '">Nooit meer voorstellen</button><button class="btn bad full" style="margin-top:8px" data-a="rmex" data-i="' + i + '">Uit deze training halen</button>'); break;
     case 'link': i = +b.dataset.i; var gid = A.items[i - 1].g || uid(); A.items[i - 1].g = gid; A.items[i].g = gid; syncRounds(A.items, i); save(); closeSheet(); renderWk(); break;
     case 'unlink': i = +b.dataset.i; A.items[i].g = ''; save(); closeSheet(); renderWk(); break;
+    case 'muscles': muscleSheet(A.items[+b.dataset.i].x); break;
+    case 'mtog': var kk = b.dataset.k, mm = b.dataset.m, ix = ms[kk].indexOf(mm); if (ix > -1) ms[kk].splice(ix, 1); else { ms[kk].push(mm); var ok = kk === 'p' ? 's' : 'p', ox = ms[ok].indexOf(mm); if (ox > -1) ms[ok].splice(ox, 1); } drawMuscles(); break;
+    case 'msave': S.ov[ms.id] = { p: ms.p, s: ms.s }; EX[ms.id].p = ms.p; EX[ms.id].s = ms.s; invalidate(); save(); closeSheet(); if (S.active) renderWk(); render(); toast('Spiergroepen aangepast'); break;
     case 'swap':
       i = +b.dataset.i; var alts = replacements(A.items[i].x).slice(0, 12);
       openSheet('<h2>Alternatieven</h2>' + (alts.length ? alts.map(function (e2) { return '<button class="li pk" data-a="swapto" data-i="' + i + '" data-v="' + e2.id + '"><b>' + esc(e2.nl) + '</b><span class="muted">' + mchips(e2.p) + '</span></button>'; }).join('') : '<div class="muted">Geen alternatieven met jouw materiaal.</div>') + '<button class="btn alt full" style="margin-top:10px" data-a="swapall" data-i="' + i + '">Zelf zoeken</button>'); break;
