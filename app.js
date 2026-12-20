@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VER = '1.7.2'; var BARKG = 8, BARFROM = Date.parse('2025-12-01T00:00:00Z'), KEY = 'setje.v1';
+var VER = '1.8.0'; var BARKG = 8, BARFROM = Date.parse('2025-12-01T00:00:00Z'), KEY = 'setje.v1';
 var MUS = { ch: 'Borst', ba: 'Rug', sh: 'Schouders', bi: 'Biceps', tr: 'Triceps', qu: 'Quadriceps', ha: 'Hamstrings', gl: 'Billen', ca: 'Kuiten', ab: 'Buik', lb: 'Onderrug' };
 var MORD = ['ch', 'ba', 'sh', 'bi', 'tr', 'ab', 'lb', 'qu', 'ha', 'gl', 'ca'];
 var EQ = { lg: 'Lichaamsgewicht', db: 'Dumbbells', bb: 'Barbell', bk: 'Bank (verstelbaar)', kb: 'Kettlebell', bd: 'Weerstandsbanden', pu: 'Optrekstang', ca: 'Pulleys en lat pulldown', sm: 'Smith machine', ri: 'Turnringen', lm: 'Beenextension en liggende beencurl', ma: 'Andere machines (sportschool)' };
@@ -561,7 +561,7 @@ function vTrain() {
   h += '<div class="card"><h2>Herstel</h2>' + figure(rec) + '<div class="legend"><i style="background:' + recColor(0) + '"></i>moe<i style="background:' + recColor(0.5) + '"></i><i style="background:' + recColor(1) + '"></i>fris</div>' +
     (tired.length ? '<div class="muted" style="text-align:center">Nog moe: ' + tired.sort(function (a, b) { return rec[a].ready - rec[b].ready; }).map(function (m) { return MUS[m] + ' (' + (rec[m].hrsLeft < 24 ? Math.ceil(rec[m].hrsLeft) + 'u' : Math.ceil(rec[m].hrsLeft / 24) + 'd') + ')'; }).join(', ') + '</div>' : '<div class="muted" style="text-align:center">Alles is uitgerust 💪</div>') + '</div>';
   var wsets = weekSets();
-  h += '<div class="card"><h2>Sets deze week</h2><div class="rings">' + ring(wsets.push, 20, 'Duwen', '#ff6b4a') + ring(wsets.pull, 16, 'Trekken', '#7c7cff') + ring(wsets.legs, 22, 'Benen', '#2fbf9b') + ring(wsets.core, 8, 'Core', '#f4a300') + '</div></div>';
+  h += '<div class="card"><h2>Sets deze week</h2><div class="rings">' + ring(wsets.push, 20, 'Duwen', '#A84A25') + ring(wsets.pull, 16, 'Trekken', '#4F6B3D') + ring(wsets.legs, 22, 'Benen', '#3B2A20') + ring(wsets.core, 8, 'Core', '#E2A72E') + '</div></div>';
   h += '<button class="btn alt full" data-a="backdate">+ Eerdere training toevoegen</button>';
   return h;
 }
