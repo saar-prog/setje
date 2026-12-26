@@ -145,6 +145,16 @@ button{cursor:pointer}
 
 .rest.go{background:var(--ok);border-color:var(--ok);color:#fff;animation:pulse .6s 3}
 @keyframes pulse{50%{transform:scale(1.03)}}
+.cdlist{display:flex;flex-direction:column;gap:8px}.cdrow{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:inherit;font:inherit}
+.cdhead{padding-right:40px;margin-bottom:10px}.cdl{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.cdl:last-child{border-bottom:0}.cdl i{width:12px;height:12px;border-radius:50%;flex:none}.cdl>span:first-of-type{flex:1}.cdl.tot{margin-top:4px}
+.stp{display:flex;align-items:center;gap:10px}.stp b{min-width:84px;text-align:center}
+.cd{position:fixed;inset:0;z-index:15;background:var(--bg);display:flex;flex-direction:column;padding:calc(var(--st) + 10px) 14px calc(var(--sb) + 14px);gap:12px;max-width:720px;margin:0 auto}
+.cd[hidden]{display:none}.cd-top{display:flex;justify-content:space-between;align-items:center}.cd-top .x{position:static}
+.cd-main{flex:1;border-radius:22px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:16px}
+.cd-k{font-size:22px;font-weight:700}.cd-t{font-size:84px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}.cd-i{opacity:.9}.cd-s{font-size:22px;font-weight:700;margin-top:6px}.cd-r{opacity:.8;font-size:13px}
+.cd-next{text-align:center}.cd-bar{position:relative;display:flex;height:14px;border-radius:7px;overflow:hidden;gap:1px}.cd-bar div{opacity:.55}.cd-bar i{position:absolute;top:0;bottom:0;width:3px;background:#fff;box-shadow:0 0 0 1px #000}
+.cd-meta{font-size:13px;color:var(--muted)}.cd-btn .btn{padding:16px}
+.rates{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}.rate{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:8px 2px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:inherit}.rate span{font-size:22px}
 
 /* ===== Huisstijl Gewoon Lekker Groen ===== */
 :focus-visible{outline:3px solid var(--mosterd);outline-offset:2px}
