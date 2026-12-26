@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VER = '1.8.0'; var BARKG = 8, BARFROM = Date.parse('2025-12-01T00:00:00Z'), KEY = 'setje.v1';
+var VER = '1.8.1'; var BARKG = 8, BARFROM = Date.parse('2025-12-01T00:00:00Z'), KEY = 'setje.v1';
 var MUS = { ch: 'Borst', ba: 'Rug', sh: 'Schouders', bi: 'Biceps', tr: 'Triceps', qu: 'Quadriceps', ha: 'Hamstrings', gl: 'Billen', ca: 'Kuiten', ab: 'Buik', lb: 'Onderrug' };
 var MORD = ['ch', 'ba', 'sh', 'bi', 'tr', 'ab', 'lb', 'qu', 'ha', 'gl', 'ca'];
 var EQ = { lg: 'Lichaamsgewicht', db: 'Dumbbells', bb: 'Barbell', bk: 'Bank (verstelbaar)', kb: 'Kettlebell', bd: 'Weerstandsbanden', pu: 'Optrekstang', ca: 'Pulleys en lat pulldown', sm: 'Smith machine', ri: 'Turnringen', lm: 'Beenextension en liggende beencurl', ma: 'Andere machines (sportschool)' };
@@ -548,12 +548,12 @@ function advice() {
 
 /* ---------- loopband (begeleide intervaltrainingen) ---------- */
 var CDK = {
-  w: { n: 'Opwarmen', lo: 0.6, hi: 0.7, met: 3.5, c: '#4a90d9', cls: 'e' },
-  h: { n: 'Hoog tempo', lo: 0.85, hi: 0.95, met: 8, c: '#e5484d', cls: 'h' },
-  m: { n: 'Stevig', lo: 0.75, hi: 0.85, met: 6, c: '#e8a33a', cls: 'e' },
-  r: { n: 'Herstel', lo: 0.6, hi: 0.7, met: 3.5, c: '#3aa17e', cls: 'e' },
-  z: { n: 'Zone 2', lo: 0.6, hi: 0.7, met: 4.3, c: '#3aa17e', cls: 'e' },
-  c: { n: 'Afkoelen', lo: 0.6, hi: 0.7, met: 3, c: '#4a90d9', cls: 'e' }
+  w: { n: 'Opwarmen', zn: 'Zone 2', lo: 0.6, hi: 0.7, met: 3.5, c: '#4a90d9', cls: 'e' },
+  h: { n: 'Hoog tempo', zn: 'Zone 4–5', lo: 0.85, hi: 0.95, met: 8, c: '#e5484d', cls: 'h' },
+  m: { n: 'Stevig', zn: 'Zone 3–4', lo: 0.75, hi: 0.85, met: 6, c: '#e8a33a', cls: 'e' },
+  r: { n: 'Herstel', zn: 'Zone 1–2', lo: 0.6, hi: 0.7, met: 3.5, c: '#3aa17e', cls: 'e' },
+  z: { n: 'Zone 2', zn: 'Zone 2', lo: 0.6, hi: 0.7, met: 4.3, c: '#3aa17e', cls: 'e' },
+  c: { n: 'Afkoelen', zn: 'Zone 2', lo: 0.6, hi: 0.7, met: 3, c: '#4a90d9', cls: 'e' }
 };
 var CDSPMAX = 6.5, CDINMAX = 15;
 function bl(k, min, inc) { var o = { k: k, s: Math.round(min * 60) }; if (inc != null) o.i = inc; return o; }
@@ -577,7 +577,7 @@ function cdBlk(p, b) {
   var st = cdSet(p.id), hard = b.i == null && CDK[b.k].cls === 'h';
   return { sp: hard ? st.hs : st.es, inc: b.i != null ? b.i : hard ? st.hi : st.ei };
 }
-function cdHr(k) { var K = CDK[k], a = +S.profile.age, s = Math.round(K.lo * 100) + '–' + Math.round(K.hi * 100) + '%'; if (a > 0) { var mx = 208 - 0.7 * a; s += ' · ca. ' + Math.round(mx * K.lo) + '–' + Math.round(mx * K.hi) + ' slagen/min'; } return s; }
+function cdHr(k) { var K = CDK[k], a = +S.profile.age, s = K.zn; if (a > 0) { var mx = 208 - 0.7 * a; s += ' · ca. ' + Math.round(mx * K.lo) + '–' + Math.round(mx * K.hi) + ' slagen/min'; } return s; }
 function cdFlat(p) { var t = 0, ends = []; p.blocks.forEach(function (b) { t += b.s; ends.push(t); }); return { total: t, ends: ends, idx: function (el) { for (var i = 0; i < ends.length; i++) if (el < ends[i]) return i; return ends.length - 1; } }; }
 function cdMin(p) { return Math.round(cdFlat(p).total / 60); }
 function cdKcal(p, el) { var kg = bodyKg() || 70, t = 0, k = 0; p.blocks.forEach(function (b) { var s = Math.max(0, Math.min(b.s, el - t)); t += b.s; k += CDK[b.k].met * kg * s / 3600; }); return Math.round(k); }
@@ -602,7 +602,7 @@ function cdApply(id, f, v, kind) { var st = cdSet(id); st[f] = v; st.at = Date.n
 function cdPreview(id) {
   var p = cdProg(id), st = cdSet(id), fl = cdFlat(p), h = '';
   h += '<div class="cdhead"><h2>' + esc(p.nl) + '</h2><div class="muted">' + esc(p.sub) + '</div></div><div class="card"><b>Training van vandaag</b>';
-  p.sum.forEach(function (r) { h += '<div class="cdl"><i style="background:' + CDK[r[0]].c + '"></i><span>' + esc(r[1]) + '</span><span class="muted">' + (CDK[r[0]].lo * 100) + '–' + (CDK[r[0]].hi * 100) + '%</span></div>'; });
+  p.sum.forEach(function (r) { h += '<div class="cdl"><i style="background:' + CDK[r[0]].c + '"></i><span>' + esc(r[1]) + '</span><span class="muted">' + CDK[r[0]].zn + '</span></div>'; });
   h += '<div class="cdl tot"><span>Totaal</span><b>' + Math.round(fl.total / 60) + ' min · ca. ' + cdKcal(p, fl.total) + ' kcal</b></div></div>';
   var hasH = p.blocks.some(function (b) { return b.i == null && CDK[b.k].cls === 'h'; }), hasEI = p.blocks.some(function (b) { return b.i == null && CDK[b.k].cls !== 'h'; });
   function stp(f, lab, d, unit, val) { return '<div class="cdl"><span>' + lab + '</span><span class="stp"><button class="btn alt sm" data-a="cdadj" data-id="' + id + '" data-f="' + f + '" data-d="-' + d + '">−</button><b>' + val + ' ' + unit + '</b><button class="btn alt sm" data-a="cdadj" data-id="' + id + '" data-f="' + f + '" data-d="' + d + '">+</button></span></div>'; }
