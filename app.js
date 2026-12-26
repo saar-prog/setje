@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VER = '1.7.2'; var BARKG = 8, BARFROM = Date.parse('2025-12-01T00:00:00Z'), KEY = 'setje.v1';
+var VER = '1.8.0'; var BARKG = 8, BARFROM = Date.parse('2025-12-01T00:00:00Z'), KEY = 'setje.v1';
 var MUS = { ch: 'Borst', ba: 'Rug', sh: 'Schouders', bi: 'Biceps', tr: 'Triceps', qu: 'Quadriceps', ha: 'Hamstrings', gl: 'Billen', ca: 'Kuiten', ab: 'Buik', lb: 'Onderrug' };
 var MORD = ['ch', 'ba', 'sh', 'bi', 'tr', 'ab', 'lb', 'qu', 'ha', 'gl', 'ca'];
 var EQ = { lg: 'Lichaamsgewicht', db: 'Dumbbells', bb: 'Barbell', bk: 'Bank (verstelbaar)', kb: 'Kettlebell', bd: 'Weerstandsbanden', pu: 'Optrekstang', ca: 'Pulleys en lat pulldown', sm: 'Smith machine', ri: 'Turnringen', lm: 'Beenextension en liggende beencurl', ma: 'Andere machines (sportschool)' };
@@ -429,7 +429,7 @@ function importCSV(text) {
 }
 
 /* ---------- training afronden: kcal, records ---------- */
-function kcalOf(w) { var kg = bodyKg() || 70, mins = Math.max(1, ((w.t1 || w.t0) - w.t0) / 60000); return Math.round(5 * kg * mins / 60); }
+function kcalOf(w) { if (w.kc) return w.kc; var kg = bodyKg() || 70, mins = Math.max(1, ((w.t1 || w.t0) - w.t0) / 60000); return Math.round(5 * kg * mins / 60); }
 function volumeOf(w) { var v = 0; (w.items || []).forEach(function (it) { workSets(it).forEach(function (s) { v += s.w * s.r; }); }); return v; }
 function setsOf(w) { var n = 0; (w.items || []).forEach(function (it) { n += workSets(it).length; }); return n; }
 function bestE(sets) { var b = 0; sets.forEach(function (s) { if (!s.u) b = Math.max(b, e1rm(s.w, s.r)); }); return b; }
@@ -490,7 +490,7 @@ function weekSets() {
   return out;
 }
 function streakWeeks() {
-  var goal = S.profile.week || 3, base = weekStart(Date.now()), n = 0, i = 0, cnt = function (st) { return S.wk.filter(function (w) { return w.t0 >= st && w.t0 < st + 7 * DAY; }).length; };
+  var goal = S.profile.week || 3, base = weekStart(Date.now()), n = 0, i = 0, cnt = function (st) { return S.wk.filter(function (w) { return w.t0 >= st && w.t0 < st + 7 * DAY && !w.cd; }).length; };
   if (cnt(base) >= goal) { n = 1; } i = 1;
   while (cnt(base - i * 7 * DAY) >= goal) { n++; i++; }
   return n;
@@ -546,14 +546,122 @@ function advice() {
   return out;
 }
 
+/* ---------- loopband (begeleide intervaltrainingen) ---------- */
+var CDK = {
+  w: { n: 'Opwarmen', lo: 0.6, hi: 0.7, met: 3.5, c: '#4a90d9', cls: 'e' },
+  h: { n: 'Hoog tempo', lo: 0.85, hi: 0.95, met: 8, c: '#e5484d', cls: 'h' },
+  m: { n: 'Stevig', lo: 0.75, hi: 0.85, met: 6, c: '#e8a33a', cls: 'e' },
+  r: { n: 'Herstel', lo: 0.6, hi: 0.7, met: 3.5, c: '#3aa17e', cls: 'e' },
+  z: { n: 'Zone 2', lo: 0.6, hi: 0.7, met: 4.3, c: '#3aa17e', cls: 'e' },
+  c: { n: 'Afkoelen', lo: 0.6, hi: 0.7, met: 3, c: '#4a90d9', cls: 'e' }
+};
+var CDSPMAX = 6.5, CDINMAX = 15;
+function bl(k, min, inc) { var o = { k: k, s: Math.round(min * 60) }; if (inc != null) o.i = inc; return o; }
+function rp(n, a) { var o = [], i; for (i = 0; i < n; i++) o = o.concat(a); return o; }
+function hillBlocks() { return [bl('w', 5)].concat([4, 6, 8, 10, 12, 10, 8, 6, 4].map(function (i) { return bl(i <= 6 ? 'z' : i < 12 ? 'm' : 'h', 3, i); }), [bl('c', 5)]); }
+function steady(n) { return [bl('w', 5), bl('z', n - 10), bl('c', 5)]; }
+var CARDIO = [
+  { id: 'n44', nl: 'Noorse 4×4', sub: 'Hoogintensieve intervaltraining', tip: '4 minuten bijna voluit: praten lukt dan niet meer. Bij herstel loop je rustig door.', def: { hs: 5.5, hi: 8, es: 4, ei: 2 }, blocks: [bl('w', 9)].concat(rp(4, [bl('h', 4), bl('r', 3)]), [bl('c', 8)]), sum: [['w', '9 min opwarmen'], ['h', '4 × 4 min hoog'], ['r', '4 × 3 min herstel'], ['c', '8 min afkoelen']] },
+  { id: 'i3030', nl: '30/30 intervallen', sub: 'Korte sprints, kort herstel', tip: '30 seconden hard, 30 seconden rustig. Zet je snelheid al klaar tijdens het herstel.', def: { hs: 6, hi: 6, es: 4, ei: 2 }, blocks: [bl('w', 5)].concat(rp(10, [bl('h', 0.5), bl('r', 0.5)]), [bl('c', 5)]), sum: [['w', '5 min opwarmen'], ['h', '10 × 30 sec hoog'], ['r', '10 × 30 sec herstel'], ['c', '5 min afkoelen']] },
+  { id: 'i11', nl: '1-minuut intervallen', sub: 'Gematigd hard, gelijk herstel', tip: 'Een minuut stevig, een minuut herstel. Goede start als 4×4 nog te zwaar is.', def: { hs: 5.5, hi: 6, es: 4, ei: 2 }, blocks: [bl('w', 5)].concat(rp(8, [bl('h', 1), bl('r', 1)]), [bl('c', 5)]), sum: [['w', '5 min opwarmen'], ['h', '8 × 1 min hoog'], ['r', '8 × 1 min herstel'], ['c', '5 min afkoelen']] },
+  { id: 'hill', nl: 'Helling-opbouw', sub: 'Tempo gelijk, helling stapt omhoog en weer terug', tip: 'Houd je tempo gelijk; de helling doet het werk. Pas de stappen aan als je pad minder steil kan.', def: { es: 4.5, ei: 2 }, blocks: hillBlocks(), sum: [['w', '5 min opwarmen'], ['m', 'helling 4 → 12 → 4%, per stap 3 min'], ['c', '5 min afkoelen']] },
+  { id: 'z30', nl: 'Zone 2 · 30 min', sub: 'Rustige duurtraining', tip: 'Je moet nog kunnen praten in hele zinnen.', def: { es: 4.5, ei: 3 }, blocks: steady(30), sum: [['w', '5 min opwarmen'], ['z', '20 min Zone 2'], ['c', '5 min afkoelen']] },
+  { id: 'z45', nl: 'Zone 2 · 45 min', sub: 'Rustige duurtraining', tip: 'Je moet nog kunnen praten in hele zinnen.', def: { es: 4.5, ei: 3 }, blocks: steady(45), sum: [['w', '5 min opwarmen'], ['z', '35 min Zone 2'], ['c', '5 min afkoelen']] },
+  { id: 'z60', nl: 'Zone 2 · 60 min', sub: 'Rustige duurtraining', tip: 'Je moet nog kunnen praten in hele zinnen.', def: { es: 4.5, ei: 3 }, blocks: steady(60), sum: [['w', '5 min opwarmen'], ['z', '50 min Zone 2'], ['c', '5 min afkoelen']] },
+  { id: 'rec', nl: 'Herstelwandeling', sub: '20 minuten licht, tussen krachttrainingen', tip: 'Heel rustig. Dit is om te herstellen, niet om moe van te worden.', def: { es: 3.5, ei: 0 }, blocks: [bl('w', 3), bl('r', 14), bl('c', 3)], sum: [['w', '3 min opwarmen'], ['r', '14 min rustig'], ['c', '3 min afkoelen']] }
+];
+function cdProg(id) { for (var i = 0; i < CARDIO.length; i++) if (CARDIO[i].id === id) return CARDIO[i]; return CARDIO[0]; }
+function cdSet(id) { S.cdp = S.cdp || {}; if (!S.cdp[id]) { var d = cdProg(id).def; S.cdp[id] = { hs: d.hs, hi: d.hi, es: d.es, ei: d.ei, at: 0, last: '', auto: 0 }; } return S.cdp[id]; }
+function sp1(v) { return (Math.round(v * 10) / 10).toFixed(1).replace('.', ','); }
+function cdBlk(p, b) {
+  var st = cdSet(p.id), hard = b.i == null && CDK[b.k].cls === 'h';
+  return { sp: hard ? st.hs : st.es, inc: b.i != null ? b.i : hard ? st.hi : st.ei };
+}
+function cdHr(k) { var K = CDK[k], a = +S.profile.age, s = Math.round(K.lo * 100) + '–' + Math.round(K.hi * 100) + '%'; if (a > 0) { var mx = 208 - 0.7 * a; s += ' · ca. ' + Math.round(mx * K.lo) + '–' + Math.round(mx * K.hi) + ' slagen/min'; } return s; }
+function cdFlat(p) { var t = 0, ends = []; p.blocks.forEach(function (b) { t += b.s; ends.push(t); }); return { total: t, ends: ends, idx: function (el) { for (var i = 0; i < ends.length; i++) if (el < ends[i]) return i; return ends.length - 1; } }; }
+function cdMin(p) { return Math.round(cdFlat(p).total / 60); }
+function cdKcal(p, el) { var kg = bodyKg() || 70, t = 0, k = 0; p.blocks.forEach(function (b) { var s = Math.max(0, Math.min(b.s, el - t)); t += b.s; k += CDK[b.k].met * kg * s / 3600; }); return Math.round(k); }
+function cdCard() {
+  if (S.cd) return '<div class="card hl"><div class="row sp"><div><b>Loopband bezig</b><div class="muted">' + esc(cdProg(S.cd.id).nl) + '</div></div><button class="btn acc" data-a="cdopen">Verder</button></div></div>';
+  return '<div class="card"><h2>Loopband</h2><div class="cdlist">' + CARDIO.map(function (p) { return '<button class="cdrow" data-a="cdprev" data-id="' + p.id + '"><b>' + esc(p.nl) + '</b><span class="muted">' + cdMin(p) + ' min · ' + esc(p.sub) + '</span></button>'; }).join('') + '</div></div>';
+}
+function cdAdvice(id) {
+  var p = cdProg(id), st = cdSet(id), ws = S.wk.filter(function (w) { return w.cd && w.prog === id && w.t0 > st.at; }).sort(function (a, b) { return b.t0 - a.t0; });
+  if (ws.length < 2) return null;
+  var l2 = ws.slice(0, 2); if (!l2.every(function (w) { return w.done && w.rpe && w.rpe <= 2; })) return null;
+  var hasH = p.blocks.some(function (b) { return b.i == null && CDK[b.k].cls === 'h'; }), hasEI = p.blocks.some(function (b) { return b.i == null && CDK[b.k].cls !== 'h'; });
+  var opts = [];
+  if (hasH) { opts.push(['hs', st.hs + 0.2, 's', 'snelheid in de hoge blokken']); opts.push(['hi', st.hi + 1, 'i', 'helling in de hoge blokken']); }
+  else { opts.push(['es', st.es + 0.2, 's', 'snelheid']); if (hasEI) opts.push(['ei', st.ei + 1, 'i', 'helling']); }
+  opts = opts.filter(function (o) { return o[2] === 's' ? o[1] <= CDSPMAX : o[1] <= CDINMAX; });
+  if (!opts.length) return { none: 1 };
+  var pick = opts.filter(function (o) { return o[2] !== st.last; })[0] || opts[0];
+  return { f: pick[0], v: Math.round(pick[1] * 10) / 10, kind: pick[2], what: pick[3] };
+}
+function cdApply(id, f, v, kind) { var st = cdSet(id); st[f] = v; st.at = Date.now(); st.last = kind; save(); }
+function cdPreview(id) {
+  var p = cdProg(id), st = cdSet(id), fl = cdFlat(p), h = '';
+  h += '<div class="cdhead"><h2>' + esc(p.nl) + '</h2><div class="muted">' + esc(p.sub) + '</div></div><div class="card"><b>Training van vandaag</b>';
+  p.sum.forEach(function (r) { h += '<div class="cdl"><i style="background:' + CDK[r[0]].c + '"></i><span>' + esc(r[1]) + '</span><span class="muted">' + (CDK[r[0]].lo * 100) + '–' + (CDK[r[0]].hi * 100) + '%</span></div>'; });
+  h += '<div class="cdl tot"><span>Totaal</span><b>' + Math.round(fl.total / 60) + ' min · ca. ' + cdKcal(p, fl.total) + ' kcal</b></div></div>';
+  var hasH = p.blocks.some(function (b) { return b.i == null && CDK[b.k].cls === 'h'; }), hasEI = p.blocks.some(function (b) { return b.i == null && CDK[b.k].cls !== 'h'; });
+  function stp(f, lab, d, unit, val) { return '<div class="cdl"><span>' + lab + '</span><span class="stp"><button class="btn alt sm" data-a="cdadj" data-id="' + id + '" data-f="' + f + '" data-d="-' + d + '">−</button><b>' + val + ' ' + unit + '</b><button class="btn alt sm" data-a="cdadj" data-id="' + id + '" data-f="' + f + '" data-d="' + d + '">+</button></span></div>'; }
+  h += '<div class="card"><b>Instellingen op je loopband</b>';
+  if (hasH) h += stp('hs', 'Hoog: snelheid', 0.1, 'km/u', sp1(st.hs)) + stp('hi', 'Hoog: helling', 1, '%', st.hi);
+  h += stp('es', (hasH ? 'Rustig' : 'Tempo') + ': snelheid', 0.1, 'km/u', sp1(st.es));
+  if (hasEI) h += stp('ei', (hasH ? 'Rustig' : 'Basis') + ': helling', 1, '%', st.ei);
+  h += '<div class="muted" style="margin-top:6px">Deze waarden zie je tijdens de training bij elk blok.</div>';
+  h += '<div class="cdl"><span>Automatisch opschroeven</span><button class="chip' + (st.auto ? ' on' : '') + '" data-a="cdauto" data-id="' + id + '">' + (st.auto ? 'Aan' : 'Uit') + '</button></div></div>';
+  var ad = cdAdvice(id);
+  if (ad && ad.none) h += '<div class="card adv">Je zit op het maximum van je loopband-instellingen. Verleng de training of kies een zwaarder programma.</div>';
+  else if (ad) h += '<div class="card adv"><div>Je laatste 2 sessies voelden licht of goed. Tijd om op te schroeven: ' + ad.what + ' naar <b>' + (ad.kind === 's' ? sp1(ad.v) + ' km/u' : ad.v + '%') + '</b>.</div><div class="row" style="margin-top:8px"><button class="btn sm grow" data-a="cdapply" data-id="' + id + '" data-f="' + ad.f + '" data-v="' + ad.v + '" data-k="' + ad.kind + '">Toepassen</button></div></div>';
+  h += '<div class="muted" style="margin:8px 0">' + esc(p.tip) + '</div><button class="btn acc full" data-a="cdgo" data-id="' + id + '">▶ Start training</button>';
+  openSheet(h);
+}
+var cdIv = null, cdIdx = -1, cdLastR = 99;
+function cdEl() { var e = $('cd'); if (!e) { e = document.createElement('section'); e.id = 'cd'; e.className = 'cd'; document.body.appendChild(e); } return e; }
+function cdElapsed() { var c = S.cd; return ((c.pa || Date.now()) - c.t0 - c.pt) / 1000; }
+function cdOpen() { if (!S.cd) return; cdEl().hidden = false; document.body.classList.add('lock'); cdIdx = -1; cdLastR = 99; clearInterval(cdIv); cdIv = setInterval(cdTick, 250); keepAwake(); cdTick(); }
+function cdClose() { clearInterval(cdIv); cdIv = null; var e = $('cd'); if (e) e.hidden = true; document.body.classList.remove('lock'); if (wake) { try { wake.release(); } catch (e2) {} wake = null; } }
+function mmss(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+function cdSkel(p, fl, i) {
+  var b = p.blocks[i], K = CDK[b.k], q = cdBlk(p, b), nb = p.blocks[i + 1], h;
+  h = '<div class="cd-top"><b>' + esc(p.nl) + '</b><button class="x" data-a="cdstop" aria-label="Stoppen">✕</button></div>' +
+    '<div class="cd-main" style="background:' + K.c + '"><div class="cd-k">' + K.n + '</div><div id="cdt" class="cd-t">0:00</div><div class="cd-i">' + cdHr(b.k) + '</div><div class="cd-s">' + sp1(q.sp) + ' km/u · helling ' + q.inc + '%</div><div class="cd-r">Blok ' + (i + 1) + ' van ' + p.blocks.length + '</div></div>';
+  if (nb) { var nq = cdBlk(p, nb); h += '<div class="cd-next">Daarna: <b>' + CDK[nb.k].n + '</b> · ' + mmss(nb.s) + ' · ' + sp1(nq.sp) + ' km/u · ' + nq.inc + '%</div>'; } else h += '<div class="cd-next">Laatste blok</div>';
+  h += '<div class="cd-bar">' + p.blocks.map(function (x) { return '<div style="flex:' + x.s + ';background:' + CDK[x.k].c + '"></div>'; }).join('') + '<i id="cdb"></i></div><div class="row sp cd-meta"><span id="cdel"></span><span id="cdrem"></span></div>' +
+    '<div class="row cd-btn"><button class="btn alt grow" data-a="cdskip">Volgend blok</button><button class="btn acc grow" id="cdp" data-a="cdpause">Pauze</button></div>';
+  cdEl().innerHTML = h;
+}
+function cdTick() {
+  if (!S.cd) { cdClose(); return; }
+  var p = cdProg(S.cd.id), fl = cdFlat(p), el = cdElapsed();
+  if (el > fl.total + 900) { S.cd = null; save(); cdClose(); toast('Loopbandtraining was blijven staan en is niet opgeslagen'); render(); return; }
+  if (el >= fl.total) { cdFinish(false); return; }
+  var i = fl.idx(el);
+  if (i !== cdIdx) { var first = cdIdx < 0; cdIdx = i; cdLastR = 99; cdSkel(p, fl, i); if (!first) beep(); }
+  var rem = fl.ends[i] - el, r = Math.ceil(rem);
+  if (r <= 3 && r !== cdLastR && !S.cd.pa) { cdLastR = r; haptic(1); }
+  $('cdt').textContent = mmss(rem); $('cdel').textContent = mmss(el) + ' voorbij'; $('cdrem').textContent = mmss(fl.total - el) + ' te gaan';
+  $('cdb').style.left = (el / fl.total * 100) + '%'; $('cdp').textContent = S.cd.pa ? '▶ Verder' : 'Pauze';
+}
+function cdStart(id) { unlockBeep(); S.cd = { id: id, t0: Date.now(), pa: null, pt: 0 }; save(); closeSheet(); cdOpen(); haptic(1); }
+function cdFinish(partial) {
+  var c = S.cd; if (!c) return; var p = cdProg(c.id), fl = cdFlat(p), el = Math.min(cdElapsed(), fl.total), t0 = c.t0, id = 'c' + t0;
+  var w = { id: id, t0: t0, t1: t0 + Math.round(el * 1000), name: p.nl, items: [], cd: 1, prog: p.id, cardio: Math.round(el / 60), kc: cdKcal(p, el), done: partial ? 0 : 1 };
+  S.wk.push(w); S.cd = null; save(); cdClose(); if (!partial) beep(); render();
+  var h = '<h2>' + (partial ? 'Opgeslagen' : 'Klaar! 🎉') + '</h2><div class="muted">' + esc(p.nl) + ' · ' + Math.round(el / 60) + ' min · ca. ' + w.kc + ' kcal</div><div class="muted" style="margin-top:12px">Hoe zwaar voelde het?</div><div class="rates">' + RATES.map(function (r, i) { return '<button class="rate" data-a="cdrate" data-id="' + id + '" data-v="' + (i + 1) + '"><span>' + r[0] + '</span>' + r[1] + '</button>'; }).join('') + '</div><button class="btn alt full" style="margin-top:10px" data-a="closesheet">Overslaan</button>';
+  openSheet(h);
+}
 function vTrain() {
-  var rec = recovery(), h = '', P = S.profile, now = Date.now(), ws = weekStart(now), wcnt = S.wk.filter(function (w) { return w.t0 >= ws; }).length;
-  h += '<div class="stats"><div><b>' + S.wk.length + '</b><span>trainingen</span></div><div><b>' + wcnt + '<small>/' + (P.week || 3) + '</small></b><span>deze week</span></div><div><b>' + streakWeeks() + '</b><span>weken reeks</span></div></div>' + weekStrip();
+  var rec = recovery(), h = '', P = S.profile, now = Date.now(), ws = weekStart(now), wcnt = S.wk.filter(function (w) { return w.t0 >= ws && !w.cd; }).length;
+  h += '<div class="stats"><div><b>' + S.wk.filter(function (w) { return !w.cd; }).length + '</b><span>trainingen</span></div><div><b>' + wcnt + '<small>/' + (P.week || 3) + '</small></b><span>deze week</span></div><div><b>' + streakWeeks() + '</b><span>weken reeks</span></div></div>' + weekStrip();
   if (S.active) h += '<div class="card hl"><div class="row sp"><div><b>Training bezig</b><div class="muted">' + esc(S.active.name) + '</div></div><button class="btn acc" data-a="resume">Verder</button></div></div>';
   advice().forEach(function (a) { h += '<div class="card adv"><div>' + a.t + '</div><div class="row" style="margin-top:8px">' + (a.b ? '<button class="btn sm grow" data-a="' + a.b + '">' + a.bl + '</button>' : '') + (a.d ? '<button class="btn alt sm grow" data-a="dismiss" data-v="' + a.d + '">Later</button>' : '') + '</div></div>'; });
   h += '<div class="card"><div class="chips" id="mins">' + [30, 45, 60, 75].map(function (m) { return '<button class="chip' + (P.min === m ? ' on' : '') + '" data-a="mins" data-v="' + m + '">' + m + ' min</button>'; }).join('') + '</div>' +
     '<select id="focus" class="inp" aria-label="Focus">' + FOCUS.map(function (f) { return '<option value="' + f[0] + '"' + (focusSel === f[0] ? ' selected' : '') + '>' + f[1] + '</option>'; }).join('') + '</select>' +
     '<div class="row" style="margin-top:12px"><button class="btn grow" data-a="gen">✨ Stel voor</button><button class="btn alt grow" data-a="own">✏️ Zelf kiezen</button></div></div>';
+  h += cdCard();
   h += '<div class="sect"><h2>Mijn trainingen</h2><button class="btn alt sm" data-a="rtnew">+ Nieuw</button></div>';
   h += S.routines.length ? '<div class="rlist">' + S.routines.map(routineCard).join('') + '</div>' : '<div class="muted" style="margin-bottom:14px">Stel een eigen training samen en bewaar hem hier.</div>';
   if (!S.routines.some(function (r) { return /^A · /.test(r.name); })) h += '<button class="btn alt full" style="margin-bottom:14px" data-a="schema">📋 Mijn schema A/B/C laden</button>';
@@ -570,7 +678,7 @@ function vLog() {
   var W = nowSorted(), h = '';
   if (!W.length) return '<div class="card"><h2>Logboek</h2><div class="muted">Nog geen trainingen. Start een training, of importeer je oude export onder Meer.</div></div>';
   W.slice(0, openLog).forEach(function (w) {
-    h += '<button class="card logc row" data-a="wdetail" data-id="' + w.id + '">' + (w.items && w.items[0] ? thumb(w.items[0].x, 1) : '') + '<div class="grow"><b>' + esc(w.name || 'Training') + '</b><div class="muted">' + fmtDate(w.t0) + '</div></div><div class="logn"><b>' + setsOf(w) + '</b><span class="muted">sets</span></div><div class="logn"><b>' + Math.round(((w.t1 || w.t0) - w.t0) / 60000) + '</b><span class="muted">min</span></div></button>';
+    h += '<button class="card logc row" data-a="wdetail" data-id="' + w.id + '">' + (w.items && w.items[0] ? thumb(w.items[0].x, 1) : '') + '<div class="grow"><b>' + esc(w.name || 'Training') + '</b><div class="muted">' + fmtDate(w.t0) + '</div></div><div class="logn"><b>' + (w.cd ? '🏃' : setsOf(w)) + '</b><span class="muted">' + (w.cd ? 'loopband' : 'sets') + '</span></div><div class="logn"><b>' + Math.round(((w.t1 || w.t0) - w.t0) / 60000) + '</b><span class="muted">min</span></div></button>';
   });
   if (W.length > openLog) h += '<button class="btn alt full" data-a="morelog">Oudere trainingen tonen (' + (W.length - openLog) + ')</button>';
   return h;
@@ -657,11 +765,11 @@ function openSheet(html) { var s = $('sheet'); s.innerHTML = '<div class="sh-in"
 function closeSheet() { $('sheet').hidden = true; $('sheet').innerHTML = ''; pickCb = null; }
 function wdetail(id) {
   var w = S.wk.filter(function (x) { return x.id === id; })[0]; if (!w) return;
-  var h = '<h2>' + esc(w.name || 'Training') + '</h2><div class="muted">' + fmtDate(w.t0, 1) + ' · ' + Math.round(((w.t1 || w.t0) - w.t0) / 60000) + ' min · ca. ' + kcalOf(w) + ' kcal' + (w.rpe ? ' · ' + RATES[w.rpe - 1][0] : '') + (w.cardio ? ' · ' + w.cardio + ' min cardio' : '') + '</div>';
+  var h = '<h2>' + esc(w.name || 'Training') + '</h2><div class="muted">' + fmtDate(w.t0, 1) + ' · ' + Math.round(((w.t1 || w.t0) - w.t0) / 60000) + ' min · ca. ' + kcalOf(w) + ' kcal' + (w.rpe ? ' · ' + RATES[w.rpe - 1][0] : '') + (w.cardio && !w.cd ? ' · ' + w.cardio + ' min cardio' : '') + '</div>';
   (w.items || []).forEach(function (it) {
     h += '<div class="card"><b>' + esc(getEx(it.x).nl) + '</b>' + it.sets.map(function (s, i) { return '<div class="row sp li' + (s.u ? ' wu' : '') + '"><span>' + (s.u ? 'warming-up' : 'Set ' + (i + 1)) + '</span><span>' + (getEx(it.x).k === 's' ? s.r + ' sec' : (s.w ? fmtW(shW(it.x, s.w)) + ' kg × ' : '') + s.r) + '</span></div>'; }).join('') + '</div>';
   });
-  h += '<div class="row"><button class="btn alt grow" data-a="redo" data-id="' + id + '">Opnieuw doen</button><button class="btn bad grow" data-a="wdel" data-id="' + id + '">Verwijderen</button></div>';
+  h += '<div class="row">' + (w.cd ? '' : '<button class="btn alt grow" data-a="redo" data-id="' + id + '">Opnieuw doen</button>') + '<button class="btn bad grow" data-a="wdel" data-id="' + id + '">Verwijderen</button></div>';
   openSheet(h);
 }
 var pickCb = null;
@@ -1014,6 +1122,19 @@ function act(a, b, ev) {
     case 'regen': var g2 = focusSel === 'pat' ? patGen(S.profile.min, ++genSeed) : generate(S.profile.min, focusSel, ++genSeed); if (g2) { pending = g2; previewSheet(); } break;
     case 'gostart': closeSheet(); startActive(pending); pending = null; break;
     case 'resume': openWk(); break;
+    case 'cdprev': cdPreview(b.dataset.id); break;
+    case 'cdgo': cdStart(b.dataset.id); break;
+    case 'cdopen': cdOpen(); break;
+    case 'cdadj': var cs = cdSet(b.dataset.id), cf = b.dataset.f, cdd = +b.dataset.d, cv = Math.round((cs[cf] + cdd) * 10) / 10; cs[cf] = (cf === 'hs' || cf === 'es') ? Math.max(1, Math.min(CDSPMAX, cv)) : Math.max(0, Math.min(CDINMAX, Math.round(cv))); cs.at = Date.now(); save(); cdPreview(b.dataset.id); break;
+    case 'cdauto': cdSet(b.dataset.id).auto = cdSet(b.dataset.id).auto ? 0 : 1; save(); cdPreview(b.dataset.id); break;
+    case 'cdapply': cdApply(b.dataset.id, b.dataset.f, +b.dataset.v, b.dataset.k); toast('Opgeschroefd'); cdPreview(b.dataset.id); break;
+    case 'cdpause': if (S.cd) { if (S.cd.pa) { S.cd.pt += Date.now() - S.cd.pa; S.cd.pa = null; } else S.cd.pa = Date.now(); save(); cdTick(); } break;
+    case 'cdskip': if (S.cd) { var cp = cdProg(S.cd.id), cfl = cdFlat(cp), cel = cdElapsed(); S.cd.t0 -= (cfl.ends[cfl.idx(cel)] - cel) * 1000 + 50; save(); cdTick(); } break;
+    case 'cdstop': if (S.cd) { if (!S.cd.pa) { S.cd.pa = Date.now(); save(); cdTick(); } openSheet('<h2>Stoppen?</h2><div class="muted">' + mmss(cdElapsed()) + ' gedaan.</div><div class="col" style="margin-top:12px;gap:8px">' + (cdElapsed() >= 120 ? '<button class="btn full" data-a="cdsave">Opslaan tot nu toe</button>' : '') + '<button class="btn bad full" data-a="cddiscard">Weggooien</button><button class="btn alt full" data-a="cdcont">Verder gaan</button></div>'); } break;
+    case 'cdcont': closeSheet(); if (S.cd && S.cd.pa) { S.cd.pt += Date.now() - S.cd.pa; S.cd.pa = null; save(); } cdTick(); break;
+    case 'cdsave': closeSheet(); cdFinish(true); break;
+    case 'cddiscard': S.cd = null; save(); cdClose(); closeSheet(); render(); break;
+    case 'cdrate': var cw = S.wk.filter(function (q) { return q.id === b.dataset.id; })[0]; if (cw) { cw.rpe = +b.dataset.v; var cst = cdSet(cw.prog); save(); if (cst.auto && cw.done) { var cad = cdAdvice(cw.prog); if (cad && cad.f) { cdApply(cw.prog, cad.f, cad.v, cad.kind); toast('Volgende keer opgeschroefd: ' + cad.what + ' ' + (cad.kind === 's' ? sp1(cad.v) + ' km/u' : cad.v + '%')); } } } closeSheet(); render(); break;
     case 'backdate':
       var d0 = new Date(Date.now() - DAY); openSheet('<h2>Eerdere training toevoegen</h2><div class="muted">Voor een training die je niet in Setje hebt gelogd. Kies de datum, voeg je oefeningen toe en vink de sets af.</div><label class="lbl">Datum</label><input type="date" id="bd" class="inp" value="' + d0.getFullYear() + '-' + ('0' + (d0.getMonth() + 1)).slice(-2) + '-' + ('0' + d0.getDate()).slice(-2) + '"><button class="btn full" style="margin-top:12px" data-a="bdgo">Verder</button>'); break;
     case 'bdgo': var dv = $('bd').value; if (!dv) break; var t = new Date(dv + 'T12:00:00').getTime(); closeSheet(); S.active = { id: uid(), t0: t, name: 'Training', back: 1, items: [] }; save(); openWk(); act('addex', b); break;
@@ -1133,6 +1254,7 @@ document.title = 'Setje';
 $('title').innerHTML = 'Setje <small style="font-size:12px;font-weight:600;opacity:.7;margin-left:6px">v' + VER + '</small>';
 window.__setje = { makeCSV: makeCSV, makeSummary: makeSummary, patGen: patGen, strengthScores: strengthScores, S: function () { return S; }, importCSV: importCSV, generate: generate, recovery: recovery, strengthScores: strengthScores, render: render, suggest: suggest };
 render();
+if (S.cd) cdOpen();
 if (S.active) openWk();
 else if (!S.setup && !S.wk.length) setupSheet();
 })();
